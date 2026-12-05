@@ -556,4 +556,13 @@ return [
     'settings.copied' => 'コピーしました',
     'settings.pass_note' => '他のご家族や選手にこのアプリを紹介するときは、この合言葉を伝えてください。忘れてしまったときも、ここで確かめられます。',
     'settings.pass_unset' => '合言葉はクラブの担当者に確かめてください。',
+    'settings.ios_title' => 'iPhone のホーム画面に追加する',
+    'settings.ios_lead' => 'ホーム画面に追加すると、アイコンから1回でアプリのように開けます。iPhone では、ホーム画面に追加したときだけ通知を受け取れます。',
+    'settings.ios_step1' => 'Safari でこのアプリを開き、画面の下にあるアドレス欄の左の「≡」をタップします。',
+    'settings.ios_step2' => '「共有」をタップします。',
+    'settings.ios_step3' => '出てきた画面を上にスクロールして「ホーム画面に追加」をタップし、右上の「追加」をタップします。',
+    'settings.ios_alt1' => 'Safari の下のアドレス欄。左の「≡」ボタンを黄色の枠で囲んでいる',
+    'settings.ios_alt2' => 'Safari のメニュー。「共有」を黄色の枠で囲んでいる',
+    'settings.ios_alt3' => '共有の画面の一覧。「ホーム画面に追加」を黄色の枠で囲んでいる',
+    'settings.ios_note' => '画像は日本語の iPhone（iOS 26）の Safari です。iOS の版によっては、画面の下の共有ボタン（四角から上向きの矢印）から直接「共有」を開けます。',
 ];

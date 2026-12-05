@@ -543,4 +543,13 @@ return [
     'settings.copied' => '已複製',
     'settings.pass_note' => '介紹呢個 App 俾其他家庭或者泳手嘅時候，話俾佢哋知呢個通行碼就得。如果唔記得咗，都可以喺度再睇返。',
     'settings.pass_unset' => '請向會方負責人查詢通行碼。',
+    'settings.ios_title' => '加到 iPhone 主畫面',
+    'settings.ios_lead' => '加咗去主畫面之後，撳個圖示就可以好似 App 咁打開。iPhone 要加咗去主畫面先收到通知。',
+    'settings.ios_step1' => '用 Safari 打開呢個 App，撳畫面底部網址欄左邊嘅「≡」。',
+    'settings.ios_step2' => '撳「分享」。',
+    'settings.ios_step3' => '喺彈出嚟嘅畫面向上捲，撳「加至主畫面」，再撳右上角嘅「加入」。',
+    'settings.ios_alt1' => 'Safari 底部嘅網址欄，左邊嘅「≡」掣用黃色框住',
+    'settings.ios_alt2' => 'Safari 嘅選單，「分享」用黃色框住',
+    'settings.ios_alt3' => '分享畫面嘅清單，「加至主畫面」用黃色框住',
+    'settings.ios_note' => '圖片係日文設定嘅 iPhone（iOS 26）Safari。某啲 iOS 版本可以直接撳畫面底部嘅分享掣（四方形加向上箭咀）打開「分享」。',
 ];

@@ -543,4 +543,13 @@ return [
     'settings.copied' => 'Copied',
     'settings.pass_note' => 'Share this passphrase when you introduce the app to other families or swimmers. You can always check it here if you forget.',
     'settings.pass_unset' => 'Please ask the club contact for the passphrase.',
+    'settings.ios_title' => 'Add to your iPhone Home Screen',
+    'settings.ios_lead' => 'Once added, you can open the app with one tap from its icon, just like an app. On iPhone, notifications only work after the app is added to the Home Screen.',
+    'settings.ios_step1' => 'Open this app in Safari and tap the “≡” button on the left of the address bar at the bottom.',
+    'settings.ios_step2' => 'Tap “Share”.',
+    'settings.ios_step3' => 'Scroll up in the sheet that appears, tap “Add to Home Screen”, then tap “Add” at the top right.',
+    'settings.ios_alt1' => 'Safari address bar at the bottom, with the “≡” button on the left outlined in yellow',
+    'settings.ios_alt2' => 'Safari menu with “Share” outlined in yellow',
+    'settings.ios_alt3' => 'Share sheet list with “Add to Home Screen” outlined in yellow',
+    'settings.ios_note' => 'The pictures are from Safari on an iPhone (iOS 26) set to Japanese. On some iOS versions, the Share button (a square with an up arrow) at the bottom opens “Share” directly.',
 ];
