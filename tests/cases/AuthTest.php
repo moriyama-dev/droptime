@@ -19,6 +19,13 @@ return [
         Assert::false(Auth::verifyPassphrase('', ''));
         Assert::false(Auth::verifyPassphrase('', 'anything'));
     },
+    '共有用の合言葉はハッシュと合うときだけ返す' => static function (): void {
+        $hash = password_hash('open sesame', PASSWORD_DEFAULT);
+        Assert::same('open sesame', Auth::sharablePassphrase('open sesame', $hash));
+        Assert::same(null, Auth::sharablePassphrase('old phrase', $hash));
+        Assert::same(null, Auth::sharablePassphrase('', $hash));
+        Assert::same(null, Auth::sharablePassphrase('open sesame', ''));
+    },
     'PUBLIC は未ログインでも通す' => static function (): void {
         $_SESSION = [];
         Assert::true(Auth::allows(Access::PUBLIC));

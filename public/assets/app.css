@@ -2997,3 +2997,17 @@ button.topbar__switch {
     align-items: center;
     gap: 8px;
 }
+
+/* ── 設定 ─────────────────────────────────────────────────────── */
+
+.settings__actions {
+    margin: 4px 0 12px;
+    text-align: center;
+}
+
+/* タブが 5 つになったので、とても狭い画面ではタブの文字を少し小さくする。 */
+@media (max-width: 359px) {
+    .tabbar__link {
+        font-size: 0.68rem;
+    }
+}

@@ -11,6 +11,7 @@ return [
     'nav.meets' => 'History',
     'nav.scores' => 'Scores',
     'nav.favorites' => 'Favourites',
+    'nav.settings' => 'Settings',
     'nav.language' => 'Language',
     'nav.to_admin' => 'Admin',
     'nav.to_parent' => 'Parent view',
@@ -533,4 +534,13 @@ return [
     'tools.health_note' => 'Times are Toronto time. If a time is more than 3 minutes old, the scheduled job has stopped.',
     'tools.log_title' => 'Send log',
     'tools.log_none' => 'No record yet.',
+
+    // 設定
+    'settings.title' => 'Settings',
+    'settings.pass_title' => 'Club passphrase',
+    'settings.pass_lead' => 'The club passphrase to sign in to this app is:',
+    'settings.copy' => 'Copy',
+    'settings.copied' => 'Copied',
+    'settings.pass_note' => 'Share this passphrase when you introduce the app to other families or swimmers. You can always check it here if you forget.',
+    'settings.pass_unset' => 'Please ask the club contact for the passphrase.',
 ];

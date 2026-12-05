@@ -12,6 +12,7 @@ return [
     'nav.meets' => '履歴',
     'nav.scores' => '成績',
     'nav.favorites' => 'お気に入り',
+    'nav.settings' => '設定',
     'nav.language' => '言語',
     'nav.to_admin' => '管理画面',
     'nav.to_parent' => 'ユーザー画面',
@@ -546,4 +547,13 @@ return [
     'tools.health_note' => '時刻はトロント時間です。3 分以上前のままなら、定期処理が止まっています。',
     'tools.log_title' => '送信の記録',
     'tools.log_none' => 'まだ記録がありません。',
+
+    // 設定
+    'settings.title' => '設定',
+    'settings.pass_title' => 'ログインの合言葉',
+    'settings.pass_lead' => 'このアプリに入るときの合言葉は次のとおりです。',
+    'settings.copy' => 'コピー',
+    'settings.copied' => 'コピーしました',
+    'settings.pass_note' => '他のご家族や選手にこのアプリを紹介するときは、この合言葉を伝えてください。忘れてしまったときも、ここで確かめられます。',
+    'settings.pass_unset' => '合言葉はクラブの担当者に確かめてください。',
 ];

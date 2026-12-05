@@ -786,3 +786,34 @@
         start();
     }
 })();
+
+/*
+ * 設定: 合言葉のコピー。クリップボードが使えない環境ではボタンを出さない。
+ */
+(function () {
+    'use strict';
+
+    function start() {
+        var button = document.querySelector('[data-copy-button]');
+        var source = document.querySelector('[data-copy-source]');
+
+        if (!button || !source || !navigator.clipboard || !window.isSecureContext) {
+            return;
+        }
+
+        var label = button.textContent;
+        button.hidden = false;
+        button.addEventListener('click', function () {
+            navigator.clipboard.writeText(source.textContent.trim()).then(function () {
+                button.textContent = button.getAttribute('data-text-done') || label;
+                setTimeout(function () { button.textContent = label; }, 2000);
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();

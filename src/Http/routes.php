@@ -12,6 +12,7 @@ use DropTime\Http\Controllers\MeetController;
 use DropTime\Http\Controllers\PushController;
 use DropTime\Http\Controllers\PwaController;
 use DropTime\Http\Controllers\ScoreController;
+use DropTime\Http\Controllers\SettingsController;
 use DropTime\Http\Controllers\SourceController;
 use DropTime\Http\Controllers\SwimmerController;
 
@@ -50,6 +51,9 @@ return [
     ['POST', '/favorites/code', [FavoritesController::class, 'issueCode'], Access::PARENT, 'favorites.code'],
     ['POST', '/favorites/claim', [FavoritesController::class, 'claim'], Access::PARENT, 'favorites.claim'],
     ['POST', '/favorites/forget', [FavoritesController::class, 'forget'], Access::PARENT, 'favorites.forget'],
+
+    // 設定。他の家族に伝えるための合言葉など。
+    ['GET', '/settings', [SettingsController::class, 'index'], Access::PARENT, 'settings'],
 
     // PWA。ログイン前でも読めるが、含まれるのはアプリ名だけ。
     // 携帯への通知（Web Push）の購読。public/assets/app.js から呼ぶ。

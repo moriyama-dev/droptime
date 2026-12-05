@@ -94,6 +94,22 @@ final class Auth
         return password_verify($input, $expectedHash);
     }
 
+    /**
+     * 「設定」画面で他の家族に伝えるための合言葉。
+     *
+     * ハッシュからは元の文字を戻せないので、設定（auth.share_passphrase）に平文を置く。
+     * 今のハッシュと合うときだけ返す。合言葉を変えたのに設定を直し忘れても、
+     * 古い（もう入れない）合言葉を見せないため。
+     */
+    public static function sharablePassphrase(string $plain, string $expectedHash): ?string
+    {
+        if ($plain === '' || $expectedHash === '' || !password_verify($plain, $expectedHash)) {
+            return null;
+        }
+
+        return $plain;
+    }
+
     public static function forget(): void
     {
         unset($_SESSION[self::PARENT_KEY], $_SESSION[self::ADMIN_KEY], $_SESSION[self::ADMIN_SEEN_KEY]);

@@ -11,6 +11,7 @@ return [
     'nav.meets' => '紀錄',
     'nav.scores' => '成績',
     'nav.favorites' => '我的最愛',
+    'nav.settings' => '設定',
     'nav.language' => '語言',
     'nav.to_admin' => '管理頁面',
     'nav.to_parent' => '用戶頁面',
@@ -533,4 +534,13 @@ return [
     'tools.health_note' => '時間係多倫多時間。如果超過 3 分鐘冇更新，即係定時工作停咗。',
     'tools.log_title' => '發送紀錄',
     'tools.log_none' => '仲未有紀錄。',
+
+    // 設定
+    'settings.title' => '設定',
+    'settings.pass_title' => '泳會通行碼',
+    'settings.pass_lead' => '登入呢個 App 嘅泳會通行碼係：',
+    'settings.copy' => '複製',
+    'settings.copied' => '已複製',
+    'settings.pass_note' => '介紹呢個 App 俾其他家庭或者泳手嘅時候，話俾佢哋知呢個通行碼就得。如果唔記得咗，都可以喺度再睇返。',
+    'settings.pass_unset' => '請向會方負責人查詢通行碼。',
 ];
