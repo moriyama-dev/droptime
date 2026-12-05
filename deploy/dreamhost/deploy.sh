@@ -16,6 +16,7 @@
 #   - config/config.php は送らない（本番の合言葉・DB 接続は本番だけに置く）
 #   - var/ の中身は送らない。ただし出典の証拠 var/evidence は送る（本番では撮れないため）
 #   - 反映の前に本番の DB をバックアップする
+#   - 利用者のデータ（src/Db/DataTables.php の USER_DATA）は消さない。反映の前後で数を比べ、減っていれば失敗にする
 #
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -44,8 +45,11 @@ php bin/privacy-check.php --all
 echo "== 2. 本番の状態"
 ssh "$DH_SSH" "cd $DH_DIR 2>/dev/null && ls config/config.php >/dev/null 2>&1 && echo '  config あり' || echo '  初回（config なし）'; $DH_PHP -v | head -1"
 
+USER_BEFORE=""
 if [ "$APPLY" = 1 ]; then
   ssh "$DH_SSH" "cd $DH_DIR 2>/dev/null && [ -f config/config.php ] && $DH_PHP bin/backup.php || echo '  バックアップは省略（初回）'"
+  # 利用者のデータ（ログイン・端末・お気に入り・通知の登録）の数。反映のあとで減っていないかを比べる。
+  USER_BEFORE="$(ssh "$DH_SSH" "cd $DH_DIR 2>/dev/null && [ -f config/config.php ] && [ -f bin/user-data-count.php ] && $DH_PHP bin/user-data-count.php" || true)"
 fi
 
 echo "== 3. コード"
@@ -82,5 +86,12 @@ if [ -n "$DATA" ]; then
   ssh "$DH_SSH" "cd $DH_DIR && $DH_PHP -d memory_limit=1024M bin/transfer-data.php import var/backups/transfer.json.gz $FLAG && rm var/backups/transfer.json.gz"
 fi
 
-echo "== 7. 本番の点検"
+echo "== 7. 利用者のデータが残っているか"
+if [ -n "$USER_BEFORE" ]; then
+  ssh "$DH_SSH" "cd $DH_DIR && $DH_PHP bin/user-data-count.php --compare $(printf '%q' "$USER_BEFORE")"
+else
+  echo "  反映の前の数が無いので比べられません（初回、またはこの仕組みを入れた最初の反映）"
+fi
+
+echo "== 8. 本番の点検"
 ssh "$DH_SSH" "cd $DH_DIR && $DH_PHP bin/check-prod.php"

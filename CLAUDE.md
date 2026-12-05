@@ -50,6 +50,21 @@ git config core.hooksPath .githooks
 - このリポジトリのファイルを GitHub の Web 画面で直接編集しない。Wiki とプロジェクトは無効にしてある。
 - 強制 push（履歴の書き換え）は Yoshi の OK があるときだけ。2026-10-27 に一度、クラブ名と個人のメールを履歴から消した。
 
+## 利用者が登録した情報を消さない（必ず守る）
+
+開発のアップデート（コードの反映・マイグレーション・大会データの同期・設定の変更）で、使っている人の
+ログインの状態・端末の目印・お気に入り・通知の登録などを、消さない・上書きしない（2026-12-05 Yoshi の指示）。
+
+- 表の区分は `src/Db/DataTables.php`。`MEET_DATA` は同期で VM から入れ替える表、`USER_DATA` は本番が正の利用者のデータ。
+  **利用者が入力する表を新しく作ったら、必ず `USER_DATA` に足す**（反映の前後で数を比べるなら `MUST_NOT_SHRINK` にも）。
+- マイグレーションで `USER_DATA` の表を DROP・TRUNCATE・DELETE・RENAME しない。形を変えるときは列の追加など、中身を残す方法だけ。
+- 同期の取り込み（`bin/transfer-data.php`）は `MEET_DATA` だけを入れ替える。指す選手が無くなったお気に入りは
+  `src/Matching/FavoriteRehome.php` が統合の記録 → 同じ名前・生年の順で付け替え、結果をログに出す。
+- `deploy/dreamhost/deploy.sh` は反映の前に DB をバックアップし、`bin/user-data-count.php` で利用者のデータの数を前後で比べ、減っていれば失敗にする。
+- セッションの保存先（DB の `auth_sessions`）・Cookie の名前（`dt_session`・`dt_device`）・合言葉を変えると全員がログアウトされる。変えるときは反映の前に Yoshi に確認する。
+- `tests/cases/DataTablesTest.php` がこの約束を見張る。止められたら、テストを緩めずに作り方を直す。
+- 利用者のデータが消える恐れがある変更は、反映の前に Yoshi に質問する（「本番反映は確認なし」の例外）。
+
 ## 全アプリ共通のルール
 
 - 画面のフッターに「問題を報告」と「GitHub」を置く（GBrain の `ops/app-feedback-buttons-standard`）。

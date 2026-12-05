@@ -23,15 +23,14 @@ define('APP_ROOT', dirname(__DIR__));
 require APP_ROOT . '/src/bootstrap.php';
 
 use DropTime\Db\Database;
+use DropTime\Db\DataTables;
+use DropTime\Matching\FavoriteRehome;
 use DropTime\Support\Config;
 
 Config::load(APP_ROOT . '/config/config.php');
 
-/** 外部キーの親 → 子の順。 */
-const TABLES = [
-    'teams', 'swimmers', 'meets', 'meet_sessions', 'events', 'entries', 'results', 'splits',
-    'swimmer_merges', 'swimmer_merge_candidates',
-];
+/** 外部キーの親 → 子の順。利用者のデータ（お気に入りなど）は含めない（src/Db/DataTables.php）。 */
+const TABLES = DataTables::MEET_DATA;
 
 $command = $argv[1] ?? '';
 $path = $argv[2] ?? '';
@@ -77,8 +76,16 @@ $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
 try {
     $pdo->beginTransaction();
 
+    // 入れ替え前のお気に入りと、指している選手の名前の鍵。選手 ID が変わっても付け替えられるように。
+    $savedFavorites = array_map(static fn (array $r): array => [
+        'id' => (int) $r['id'],
+        'swimmer_id' => (int) $r['swimmer_id'],
+        'normalized_key' => (string) ($r['normalized_key'] ?? ''),
+        'birth_year' => $r['birth_year'] === null ? null : (int) $r['birth_year'],
+    ], $db->select('SELECT f.id, f.swimmer_id, s.normalized_key, s.birth_year FROM favorites f LEFT JOIN swimmers s ON s.id = f.swimmer_id'));
+
     if ($replace) {
-        // お気に入りは消さない（選手 ID ごと運ぶので、同じ選手を指したまま残る）。
+        // お気に入りなど利用者のデータは消さない（選手 ID ごと運ぶので、同じ選手を指したまま残る）。
         foreach (array_reverse(TABLES) as $table) {
             $pdo->exec("DELETE FROM `{$table}`");
         }
@@ -106,8 +113,46 @@ try {
         printf("%-26s %6d 行\n", $table, count($rows));
     }
 
-    // 運ばれなかった選手を指すお気に入りは、指す先が無くなるので片付ける。
-    $pdo->exec('DELETE f FROM favorites f LEFT JOIN swimmers s ON s.id = f.swimmer_id WHERE s.id IS NULL');
+    // 指す選手が無くなったお気に入りは、統合の記録や名前で付け替える（src/Matching/FavoriteRehome.php）。
+    $existing = array_fill_keys(array_map('intval', $pdo->query('SELECT id FROM swimmers')->fetchAll(PDO::FETCH_COLUMN)), true);
+    $merges = [];
+
+    foreach ($db->select('SELECT removed_id, kept_id FROM swimmer_merges WHERE undone_at IS NULL ORDER BY merged_at') as $merge) {
+        $merges[(int) $merge['removed_id']] = (int) $merge['kept_id'];
+    }
+
+    $byKey = [];
+
+    foreach ($savedFavorites as $favorite) {
+        if (!isset($existing[$favorite['swimmer_id']]) && $favorite['normalized_key'] !== '' && !isset($byKey[$favorite['normalized_key']])) {
+            $byKey[$favorite['normalized_key']] = array_map(
+                static fn (array $r): array => ['id' => (int) $r['id'], 'birth_year' => $r['birth_year'] === null ? null : (int) $r['birth_year']],
+                $db->select('SELECT id, birth_year FROM swimmers WHERE normalized_key = :k', ['k' => $favorite['normalized_key']]),
+            );
+        }
+    }
+
+    $plan = FavoriteRehome::plan($savedFavorites, $existing, $merges, $byKey);
+    $merged = 0;
+
+    foreach ($plan['moves'] as $favoriteId => $swimmerId) {
+        $profileId = $db->selectValue('SELECT profile_id FROM favorites WHERE id = :id', ['id' => $favoriteId]);
+        $already = $db->selectValue(
+            'SELECT 1 FROM favorites WHERE profile_id = :p AND swimmer_id = :s',
+            ['p' => $profileId, 's' => $swimmerId],
+        );
+
+        if ($already) {
+            // 同じ家族が、残ったほうの選手もすでに登録している。重複になるので 1 つにまとめる。
+            $db->execute('DELETE FROM favorites WHERE id = :id', ['id' => $favoriteId]);
+            $merged++;
+        } else {
+            $db->execute('UPDATE favorites SET swimmer_id = :s WHERE id = :id', ['s' => $swimmerId, 'id' => $favoriteId]);
+        }
+    }
+
+    // それでも指す先が無いものだけを片付ける（記録はログに残す。本番は取り込みの前に DB をバックアップ済み）。
+    $lost = $pdo->exec('DELETE f FROM favorites f LEFT JOIN swimmers s ON s.id = f.swimmer_id WHERE s.id IS NULL');
     $pdo->commit();
 } catch (Throwable $e) {
     $pdo->rollBack();
@@ -117,4 +162,11 @@ try {
 }
 
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+printf(
+    "お気に入り: 付け替え %d 件（うち重複をまとめた %d 件）・見つからず消した %d 件%s\n",
+    count($plan['moves']),
+    $merged,
+    (int) $lost,
+    $plan['lost'] === [] ? '' : '（お気に入り ID: ' . implode(', ', $plan['lost']) . '）',
+);
 echo "取り込みました。\n";
