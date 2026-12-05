@@ -3012,11 +3012,6 @@ button.topbar__switch {
     }
 }
 
-.howto {
-    margin: 12px 0;
-    padding-left: 1.4em;
-}
-
 .howto__step {
     margin-bottom: 16px;
 }
@@ -3030,4 +3025,287 @@ button.topbar__switch {
     max-width: 100%;
     height: auto;
     border-radius: 12px;
+}
+
+/* 設定の「ホーム画面に追加する」。何の説明かが一目でわかるよう、ホーム画面に並ぶアイコンの絵を先頭に置く。 */
+.howto-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+}
+
+.howto-hero__phone {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 88px;
+    padding: 12px 0 8px;
+    border: 3px solid var(--dt-border);
+    border-radius: 22px;
+    background: linear-gradient(160deg, #3b6f8f 0%, #1f3f5c 55%, #2b2350 100%);
+}
+
+.howto-hero__app {
+    position: relative;
+    display: block;
+}
+
+.howto-hero__icon {
+    display: block;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+}
+
+.howto-hero__badge {
+    position: absolute;
+    top: -8px;
+    right: -10px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--dt-accent);
+    color: #06202a;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.howto-hero__name {
+    color: #fff;
+    font-size: 0.68rem;
+}
+
+.howto-hero__kicker {
+    margin: 0 0 2px;
+    color: var(--dt-accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.howto-hero__title {
+    margin: 0;
+}
+
+.howto {
+    margin: 12px 0;
+    padding-left: 0;
+    list-style: none;
+}
+
+.howto__text {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.howto__num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--dt-accent);
+    color: #06202a;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.howto__num--done {
+    background: transparent;
+    border: 2px solid var(--dt-accent);
+    color: var(--dt-accent);
+}
+
+.howto__step .howto__image,
+.howto-done {
+    margin-left: 38px;
+    max-width: calc(100% - 38px);
+}
+
+.howto-done {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 22px 10px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, #3b6f8f 0%, #1f3f5c 55%, #2b2350 100%);
+}
+
+.howto-done__icon {
+    display: block;
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+}
+
+.howto-done__name {
+    color: #fff;
+    font-size: 0.75rem;
+}
+
+/* 設定の「ご意見を送る」。気持ちの顔はラジオボタン（JavaScript なしで動く）。 */
+.feedback__group {
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+}
+
+.mood {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+}
+
+.mood__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--dt-tap);
+    padding: 8px 2px;
+    border: 1px solid var(--dt-border);
+    border-radius: var(--dt-radius);
+    background: var(--dt-surface);
+    cursor: pointer;
+    text-align: center;
+}
+
+.mood__input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.mood__face {
+    font-size: 1.9rem;
+    line-height: 1;
+    filter: grayscale(0.6);
+    opacity: 0.75;
+    transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+
+.mood__text {
+    color: var(--dt-text-muted);
+    font-size: 0.66rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+/* 日本語・広東語の短い言葉は途中で折り返さない（「とても不満」が「とても不／満」にならないように） */
+:lang(ja) .mood__text,
+:lang(zh) .mood__text,
+:lang(yue) .mood__text {
+    word-break: keep-all;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+}
+
+.mood__input:checked + .mood__face {
+    filter: none;
+    opacity: 1;
+    transform: scale(1.2);
+}
+
+.mood__input:checked ~ .mood__text {
+    color: var(--dt-accent);
+    font-weight: 700;
+}
+
+.mood__item:has(.mood__input:checked) {
+    border-color: var(--dt-accent);
+    background: var(--dt-surface-raised);
+}
+
+.mood__item:has(.mood__input:focus-visible) {
+    outline: 2px solid var(--dt-accent);
+    outline-offset: 2px;
+}
+
+.feedback__message {
+    min-height: 96px;
+    padding-top: 10px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+/* 管理画面の「フィードバック」 */
+.feedback-alert__state {
+    margin: 8px 0 12px;
+    font-weight: 700;
+}
+
+.feedback-alert__subtitle {
+    margin: 20px 0 4px;
+    font-size: 0.95rem;
+}
+
+.feedback-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.feedback-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--dt-border);
+}
+
+.feedback-item:last-child {
+    border-bottom: 0;
+}
+
+.feedback-item--done {
+    opacity: 0.6;
+}
+
+.feedback-item__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.feedback-item__mood {
+    font-size: 1.8rem;
+    line-height: 1;
+}
+
+.feedback-item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--dt-text-muted);
+    font-size: 0.85rem;
+}
+
+.feedback-item__message {
+    margin: 8px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+.feedback-item__message--empty {
+    color: var(--dt-text-muted);
+}
+
+.feedback-item__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }

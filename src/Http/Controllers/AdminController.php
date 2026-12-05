@@ -62,6 +62,7 @@ final class AdminController extends Controller
             'imports' => $repository->recent(),
             'meets' => $meets,
             'pendingMerges' => $pendingMerges,
+            'unreadFeedback' => (new \DropTime\Feedback\FeedbackRepository($this->context->db))->unreadCount(),
             'flash' => Flash::pull(),
         ]);
     }

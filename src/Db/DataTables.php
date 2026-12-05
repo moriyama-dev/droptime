@@ -8,7 +8,7 @@ namespace DropTime\Db;
  * データベースの表の 2 つの区分。
  *
  * - 大会データ: 正は VM。同期（bin/sync-prod.sh → bin/transfer-data.php）で本番を丸ごと入れ替える。
- * - 利用者のデータ: 正は本番。ログインの記録・端末・家族ごとのお気に入り・通知の登録など、
+ * - 利用者のデータ: 正は本番。ログインの記録・端末・家族ごとのお気に入り・通知の登録・ご意見など、
  *   使っている人が本番で作ったもの。コードの反映や同期で、消す・上書きすることはしない。
  *
  * どちらにも入っていない表（取り込みの記録・速報の一時データなど）は、本番と VM で別々に持つ。
@@ -25,13 +25,14 @@ final class DataTables
     /** 利用者のデータ。マイグレーションでも同期でも消さない。 */
     public const USER_DATA = [
         'auth_sessions', 'profiles', 'profile_devices', 'favorites', 'push_subscriptions',
+        'feedback',
     ];
 
     /**
      * 反映の前後で数を比べる表。利用者が自分で消さない限り減らないもの。
      * （ログインの記録 auth_sessions は期限切れで自然に減るので比べない）
      */
-    public const MUST_NOT_SHRINK = ['profiles', 'profile_devices', 'favorites', 'push_subscriptions'];
+    public const MUST_NOT_SHRINK = ['profiles', 'profile_devices', 'favorites', 'push_subscriptions', 'feedback'];
 
     /** @return array<string, int> 表 => 行数 */
     public static function countUserData(Database $db): array

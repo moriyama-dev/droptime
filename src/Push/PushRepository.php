@@ -51,6 +51,17 @@ final class PushRepository
         return $this->db->select('SELECT * FROM push_subscriptions ORDER BY profile_id, id');
     }
 
+    /** @return list<array<string, mixed>> フィードバックが届いたことを知らせる端末（管理者の携帯） */
+    public function feedbackAlertTargets(): array
+    {
+        return $this->db->select('SELECT * FROM push_subscriptions WHERE feedback_alerts = 1 ORDER BY id');
+    }
+
+    public function setFeedbackAlerts(int $id, bool $on): void
+    {
+        $this->db->execute('UPDATE push_subscriptions SET feedback_alerts = :on WHERE id = :id', ['on' => $on ? 1 : 0, 'id' => $id]);
+    }
+
     /** @param list<string> $keys @return list<string> 送り済みのもの */
     public function sentKeys(int $subscriptionId, array $keys): array
     {

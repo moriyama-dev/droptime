@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use DropTime\Http\Access;
 use DropTime\Http\Controllers\AdminController;
+use DropTime\Http\Controllers\AdminFeedbackController;
 use DropTime\Http\Controllers\AdminToolsController;
 use DropTime\Http\Controllers\AuthController;
 use DropTime\Http\Controllers\FavoritesController;
@@ -54,6 +55,8 @@ return [
 
     // 設定。他の家族に伝えるための合言葉など。
     ['GET', '/settings', [SettingsController::class, 'index'], Access::PARENT, 'settings'],
+    // 使い勝手のご意見を送る。届いたものは管理画面の「フィードバック」で読む。
+    ['POST', '/settings/feedback', [SettingsController::class, 'feedback'], Access::PARENT, 'settings.feedback'],
 
     // PWA。ログイン前でも読めるが、含まれるのはアプリ名だけ。
     // 携帯への通知（Web Push）の購読。public/assets/app.js から呼ぶ。
@@ -83,6 +86,11 @@ return [
     ['POST', '/admin/merges/candidates/{candidate}/merge', [AdminController::class, 'mergeCommit'], Access::ADMIN, 'admin.merges.commit'],
     ['POST', '/admin/merges/candidates/{candidate}/dismiss', [AdminController::class, 'mergeDismiss'], Access::ADMIN, 'admin.merges.dismiss'],
     ['POST', '/admin/merges/{merge}/undo', [AdminController::class, 'mergeUndo'], Access::ADMIN, 'admin.merges.undo'],
+
+    // 届いたご意見の一覧と、届いたことを携帯へ知らせる端末の切り替え。
+    ['GET', '/admin/feedback', [AdminFeedbackController::class, 'index'], Access::ADMIN, 'admin.feedback'],
+    ['POST', '/admin/feedback/alerts', [AdminFeedbackController::class, 'alerts'], Access::ADMIN, 'admin.feedback.alerts'],
+    ['POST', '/admin/feedback/{feedback}/done', [AdminFeedbackController::class, 'done'], Access::ADMIN, 'admin.feedback.done'],
 
     // 管理者用のテスト（通知の診断とテスト送信・テスト時刻・稼働の確認）。
     ['GET', '/admin/tools', [AdminToolsController::class, 'index'], Access::ADMIN, 'admin.tools'],

@@ -10,6 +10,7 @@ use DropTime\Support\View;
 /** @var list<array<string, mixed>> $imports */
 /** @var list<array<string, mixed>> $meets */
 /** @var int $pendingMerges */
+/** @var int $unreadFeedback 未読のご意見の数 */
 /** @var array{type: string, message: string}|null $flash */
 /** @var DropTime\Support\View $view */
 $e = static fn (mixed $v): string => View::e($v);
@@ -24,6 +25,14 @@ $statusLabel = static fn (string $s): string => in_array($s, ['uploaded', 'extra
 <?php if ($flash !== null) : ?>
     <p class="alert alert--<?= $e($flash['type']) ?>" role="alert"><?= $e($flash['message']) ?></p>
 <?php endif; ?>
+
+<section class="panel<?= $unreadFeedback > 0 ? ' panel--highlight' : '' ?>">
+    <h2 class="panel__title"><?= $t('feedback.admin_title') ?></h2>
+    <p class="panel__note">
+        <?= $unreadFeedback > 0 ? $t('feedback.admin_unread', $unreadFeedback) : $t('feedback.admin_no_unread') ?>
+    </p>
+    <a class="button button--small" href="<?= $view->url('admin.feedback') ?>"><?= $t('feedback.admin_open') ?></a>
+</section>
 
 <section class="panel panel--highlight">
     <h2 class="panel__title"><?= $t('fetch.title') ?></h2>

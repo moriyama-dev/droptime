@@ -817,3 +817,88 @@
         start();
     }
 })();
+
+/*
+ * 管理画面の「フィードバック」で、この端末にご意見の知らせを送っているかを見せる（templates/admin/feedback.php）。
+ * ブラウザの通知の宛先（endpoint）の SHA-256 を、知らせている端末の一覧（data-hashes）と比べる。
+ * 宛先そのものはフォームの隠し欄に入れて送り、サーバーが登録を探す。
+ */
+(function () {
+    'use strict';
+
+    function start() {
+        var box = document.querySelector('[data-feedback-alert]');
+
+        if (!box) {
+            return;
+        }
+
+        var state = box.querySelector('[data-alert-state]');
+        var form = box.querySelector('[data-alert-form]');
+        var endpointField = box.querySelector('[data-alert-endpoint]');
+        var onField = box.querySelector('[data-alert-on]');
+        var button = box.querySelector('[data-alert-button]');
+        var hashes = (box.getAttribute('data-hashes') || '').split(' ').filter(Boolean);
+
+        function text(name) {
+            return box.getAttribute('data-text-' + name) || '';
+        }
+
+        function hex(buffer) {
+            return Array.prototype.map.call(new Uint8Array(buffer), function (b) {
+                return ('0' + b.toString(16)).slice(-2);
+            }).join('');
+        }
+
+        function check() {
+            if (!('serviceWorker' in navigator) || !window.isSecureContext || !('PushManager' in window) || !window.crypto || !window.crypto.subtle) {
+                state.textContent = text('unsupported');
+
+                return;
+            }
+
+            state.textContent = text('checking');
+
+            navigator.serviceWorker.ready.then(function (registration) {
+                return registration.pushManager.getSubscription();
+            }).then(function (subscription) {
+                if (!subscription) {
+                    state.textContent = text('none');
+                    form.hidden = true;
+
+                    return null;
+                }
+
+                endpointField.value = subscription.endpoint;
+
+                return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(subscription.endpoint)).then(function (digest) {
+                    var on = hashes.indexOf(hex(digest)) !== -1;
+
+                    state.textContent = on ? text('on') : text('off');
+                    onField.value = on ? '0' : '1';
+                    button.textContent = button.getAttribute(on ? 'data-label-off' : 'data-label-on');
+                    button.className = on ? 'button button--quiet' : 'button';
+                    form.hidden = false;
+                });
+            }).catch(function () {
+                state.textContent = text('unsupported');
+            });
+        }
+
+        check();
+
+        // 下の「携帯で使う」で通知をオン・オフしたら、少し待って確かめ直す。
+        document.addEventListener('click', function (event) {
+            if (event.target.closest && event.target.closest('[data-push-on], [data-push-off]')) {
+                window.setTimeout(check, 2500);
+                window.setTimeout(check, 6000);
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();

@@ -47,6 +47,20 @@ final class WebPush
         return self::b64u($this->vapidPublic);
     }
 
+    /** 設定の秘密鍵から、ブラウザに渡す公開鍵を作る。鍵が無い・読めなければ空文字。 */
+    public static function publicKeyFor(string $privatePem): string
+    {
+        if ($privatePem === '') {
+            return '';
+        }
+
+        try {
+            return (new self($privatePem, ''))->publicKey();
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
     /**
      * 新しい VAPID の鍵を作る。
      *

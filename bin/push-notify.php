@@ -10,6 +10,8 @@ declare(strict_types=1);
  *   php bin/push-notify.php --force    時間帯（6〜23 時）に関係なく動かす（動作確認用）
  *
  * 知らせの種類と時機は src/Push/RaceNotices.php。同じ知らせは 2 度送らない（push_sent）。
+ * 設定の「ご意見を送る」に届いたものは、管理画面で選んだ端末（feedback_alerts）へ知らせる
+ * （大会の有無に関係なく。夜 23 時〜朝 6 時に届いたものは朝に知らせる）。
  * 端末が通知をやめた（中継サーバーが 404・410 を返した）購読は消す。
  * ログは送ったときと失敗したときだけ var/logs/push.log に書く（選手名は書かない）。
  *
@@ -24,6 +26,8 @@ define('APP_ROOT', dirname(__DIR__));
 require APP_ROOT . '/src/bootstrap.php';
 
 use DropTime\Db\Database;
+use DropTime\Feedback\FeedbackAlert;
+use DropTime\Feedback\FeedbackRepository;
 use DropTime\Push\PushRepository;
 use DropTime\Push\RaceNotices;
 use DropTime\Push\WebPush;
@@ -84,6 +88,58 @@ $basePath = $config->string('app.base_path', '');
 
 $today = date('Y-m-d');
 $now = date('Y-m-d H:i:s');
+
+// 届いたご意見を、管理者の携帯へ知らせる。1 台でも届けば「知らせた」にする。
+// 届かなかった（中継サーバーの不調など）ときは、次の回にもう一度送る。
+$feedback = new FeedbackRepository($db);
+$pendingFeedback = $feedback->unnotified();
+$alertTargets = $pendingFeedback === [] ? [] : $pushes->feedbackAlertTargets();
+
+if ($alertTargets !== []) {
+    $delivered = false;
+
+    foreach ($alertTargets as $subscription) {
+        Lang::init((string) $subscription['lang']);
+        $notice = FeedbackAlert::payload($pendingFeedback, $basePath);
+
+        if ($notice === null) {
+            break;
+        }
+
+        if ($dryRun) {
+            $log(sprintf('送る予定 購読 %d: %s / %s', $subscription['id'], $notice['title'], $notice['body']));
+
+            continue;
+        }
+
+        try {
+            $status = $webPush->send([
+                'endpoint' => (string) $subscription['endpoint'],
+                'p256dh' => (string) $subscription['p256dh'],
+                'auth' => (string) $subscription['auth'],
+            ], (string) json_encode($notice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 86400);
+        } catch (Throwable $e) {
+            $log(sprintf('購読 %d: フィードバックの知らせに失敗 %s', $subscription['id'], $e->getMessage()));
+
+            continue;
+        }
+
+        if ($status === 404 || $status === 410) {
+            $pushes->delete((int) $subscription['id']);
+            $log(sprintf('購読 %d: 端末が通知をやめていたので消しました（%d）', $subscription['id'], $status));
+        } elseif ($status >= 200 && $status < 300) {
+            $delivered = true;
+            $log(sprintf('購読 %d: フィードバック %d 件を知らせました', $subscription['id'], count($pendingFeedback)));
+        } else {
+            $log(sprintf('購読 %d: フィードバックの知らせで中継サーバーが %d を返しました', $subscription['id'], $status));
+        }
+    }
+
+    // 1 台でも届いたら「知らせた」にする。届かなければ次の回（または次に選んだ端末）で改めて知らせる。
+    if ($delivered) {
+        $feedback->markNotified(array_map(static fn (array $row): int => (int) $row['id'], $pendingFeedback));
+    }
+}
 
 // 今日が会期中の大会が無ければ、購読を 1 件ずつ見るまでもない。
 $anyMeet = $db->selectValue(
