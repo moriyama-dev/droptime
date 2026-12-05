@@ -93,7 +93,9 @@ $countdown = static function (array $live) use ($t): string {
                                 ?>
                                 <div class="countdown">
                                     <span class="countdown__big"><?= $countdown($live) ?></span>
-                                    <?php if ($live['status'] === 'upcoming') : ?>
+                                    <?php if ($live['status'] === 'done') : ?>
+                                        <span class="countdown__sub"><?= $t('home.cd_done_at', $live['time']) ?></span>
+                                    <?php elseif ($live['status'] === 'upcoming') : ?>
                                         <span class="countdown__sub">
                                             <?= $t('home.cd_at', $live['time']) ?> ・
                                             <?= $live['events_before'] === 0 ? $t('home.cd_next') : $t('home.cd_events_before', (int) $live['events_before']) ?>

@@ -2811,6 +2811,14 @@ button.topbar__switch {
 
 .today-card__race--done { fill: var(--dt-text-muted); }
 
+/* 今日の種目がすべて終わったときの印。下から浮かび上がる。 */
+.today-card__finished {
+    margin: 2px 0 8px;
+    color: var(--dt-accent, #00c2a8);
+    font-weight: 700;
+    animation: dt-rise 0.6s ease-out both;
+}
+
 .today-card__now {
     stroke: var(--dt-text);
     stroke-width: 0.6;

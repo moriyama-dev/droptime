@@ -47,6 +47,9 @@ $x = static fn (int $m): float => round(4 + 92 * ($m - $from) / $span, 2);
                 <?php endif; ?>
                 <span class="today-card__count"><?= $t('today.count', (int) $window['count']) ?></span>
             </p>
+            <?php if ((int) $window['done'] >= (int) $window['count']) : ?>
+                <p class="today-card__finished"><span aria-hidden="true">✓</span> <?= $t('today.all_done') ?></p>
+            <?php endif; ?>
             <svg class="today-card__bar" viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                 <rect class="today-card__track" x="4" y="7" width="92" height="4" rx="2"></rect>
                 <rect class="today-card__stay" x="<?= $x($minutes((string) $window['first']['today_at'])) ?>" y="5" width="<?= max(1.5, $x($minutes((string) $window['last']['today_at'])) - $x($minutes((string) $window['first']['today_at']))) ?>" height="8" rx="4"></rect>

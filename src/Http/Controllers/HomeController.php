@@ -67,7 +67,9 @@ final class HomeController extends Controller
     }
 
     /**
-     * 泳ぎ終わった種目は「最近の結果」に出るので、「次に泳ぐレース」には並べない。
+     * 泳ぎ終わった種目は「最近の結果」に出るので、前の日のものは「次に泳ぐレース」に並べない。
+     * 今日泳ぎ終わった種目は、その日のうちは「泳ぎ終わりました」として時刻の順のまま残す
+     * （2026-12-05 Yoshi の指示。終わった途端にカードが消えると、泳いだのかどうか分からなくなるため）。
      *
      * @param list<array<string, mixed>> $groups
      * @return list<array<string, mixed>>
@@ -80,6 +82,7 @@ final class HomeController extends Controller
             $group['entries'] = array_values(array_filter(
                 $group['entries'],
                 static fn (array $entry): bool => ($entry['live']['status'] ?? null) !== LiveSchedule::DONE
+                    || (bool) ($entry['live']['is_today'] ?? false)
             ));
 
             if ($group['entries'] !== []) {
