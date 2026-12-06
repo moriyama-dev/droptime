@@ -24,7 +24,8 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
         <h1 class="page-title swimmer-head__name"><?= $e($swimmer['full_name']) ?></h1>
         <p class="meet-block__meta">
             <?php if ($swimmer['birth_year'] !== null) : ?><?= $t('common.born', (int) $swimmer['birth_year']) ?><?php endif; ?>
-            <?php if ($swimmer['team_name'] !== null) : ?> ・ <?= $e($swimmer['team_name']) ?><?php endif; ?>
+            <?php // 区切りの点は、生年とクラブの両方があるときだけ。 ?>
+            <?php if ($swimmer['team_name'] !== null) : ?><?= $swimmer['birth_year'] !== null ? ' ・ ' : '' ?><?= $e($swimmer['team_name']) ?><?php endif; ?>
         </p>
     </div>
     <?php if (!$isFavorite && $favoritesFull) : ?>

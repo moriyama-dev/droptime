@@ -82,6 +82,8 @@ final class ScoreController extends Controller
             'ageRange' => $ageRange,
             'clubRange' => $clubRange,
             'maxAgeSpread' => self::MAX_AGE_SPREAD,
+            // 幅のボタンを押して来たとき（?range=1）は、幅の欄を開いたまま出す。
+            'rangeOpen' => $request->queryString('range') === '1',
         ]);
     }
 

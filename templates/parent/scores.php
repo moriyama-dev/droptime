@@ -16,6 +16,7 @@ use DropTime\Support\View;
 /** @var array{younger: int, older: int} $ageRange */
 /** @var array{younger: int, older: int} $clubRange */
 /** @var int $maxAgeSpread */
+/** @var bool $rangeOpen 年齢の幅の欄を、最初から開いておくか */
 /** @var DropTime\Support\View $view */
 $e = static fn (mixed $v): string => View::e($v);
 $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
@@ -27,8 +28,9 @@ $rangeUrl = static function (array $age, array $club) use ($view, $swimmer): str
         'club_younger' => $club['younger'], 'club_older' => $club['older'],
     ]);
 
+    // range=1 は「幅を変えている途中」の目印。付いていれば、幅の欄を開いたまま出す。
     return $view->url('scores.show', ['swimmer' => (int) $swimmer['id']])
-        . ($query === [] ? '' : '?' . http_build_query($query)) . '#ranking-title';
+        . '?' . http_build_query($query + ['range' => 1]) . '#ranking-title';
 };
 
 /*
@@ -53,6 +55,43 @@ $rangeUrl = static function (array $age, array $club) use ($view, $swimmer): str
     <p class="empty"><?= $t('scores.none') ?></p>
 <?php else : ?>
 <div class="scores-page">
+
+    <?php // ページが長いので、3 つの部分へ飛べるようにする（順位はいちばん下にある）。 ?>
+    <nav class="page-jump" aria-label="<?= $t('scores.jump') ?>">
+        <?php if ($latest !== null) : ?>
+            <a class="page-jump__item" href="#latest-title"><?= $t('scores.latest') ?></a>
+        <?php endif; ?>
+        <a class="page-jump__item" href="#progress"><?= $t('scores.progress') ?></a>
+        <?php if ($ranking !== []) : ?>
+            <a class="page-jump__item" href="#ranking-title"><?= $t('rankx.title') ?></a>
+        <?php endif; ?>
+    </nav>
+
+    <?php
+    /*
+     * いちばん上の「この大会のまとめ」。自己ベストを 1 つでも出した大会でだけ出す
+     *（出ていない大会で「0 / 11」と見せても、やる気にはつながらない）。
+     * 輪は、自己ベストだった泳ぎの割合まで伸びる。
+     */
+    ?>
+    <?php if ($latest !== null && $latest['pb_count'] > 0) : ?>
+        <?php $raceCount = count($latest['races']); ?>
+        <div class="meet-hero rise">
+            <svg class="meet-hero__ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false">
+                <circle class="meet-hero__track" cx="32" cy="32" r="27"/>
+                <circle class="meet-hero__fill" cx="32" cy="32" r="27" pathLength="100"
+                    stroke-dasharray="<?= (int) round($latest['pb_count'] / $raceCount * 100) ?> 100" transform="rotate(-90 32 32)"/>
+                <text class="meet-hero__num" x="32" y="33" text-anchor="middle" dominant-baseline="middle"><?= (int) $latest['pb_count'] ?></text>
+            </svg>
+            <p class="meet-hero__text">
+                <span class="meet-hero__label"><?= $t('scores.meet_pb') ?></span>
+                <strong class="meet-hero__value time"><?= $t('scores.meet_pb_of', (int) $latest['pb_count'], $raceCount) ?></strong>
+                <?php if ($latest['drop_cs'] > 0) : ?>
+                    <span class="meet-hero__drop time"><?= $t('scores.meet_drop', SwimTime::formatGap((int) $latest['drop_cs'])) ?></span>
+                <?php endif; ?>
+            </p>
+        </div>
+    <?php endif; ?>
 
     <!-- ── ① いちばん新しい記録と、その 1 つ前 ─────────────────────── -->
     <?php if ($latest !== null) : ?>
@@ -199,22 +238,34 @@ $rangeUrl = static function (array $age, array $club) use ($view, $swimmer): str
                 </label>
             </div>
 
-            <?= $view->partial('parent/_age-range', [
-                'title' => Lang::t('rankx.range'),
-                'younger' => $ageRange['younger'],
-                'older' => $ageRange['older'],
-                'max' => $maxAgeSpread,
-                'url' => static fn (int $y, int $o): string => $rangeUrl(['younger' => $y, 'older' => $o], $clubRange),
-                'class' => 'is-age',
-            ]) ?>
-            <?= $view->partial('parent/_age-range', [
-                'title' => Lang::t('rankx.club_range'),
-                'younger' => $clubRange['younger'],
-                'older' => $clubRange['older'],
-                'max' => $maxAgeSpread,
-                'url' => static fn (int $y, int $o): string => $rangeUrl($ageRange, ['younger' => $y, 'older' => $o]),
-                'class' => 'is-club',
-            ]) ?>
+            <?php // 年齢の幅は、ふだんは畳んでおく（順位の表がすぐ見えるように）。幅を変えている途中は開いたまま出す。 ?>
+            <details class="range-box"<?= $rangeOpen ? ' open' : '' ?>>
+                <summary class="range-box__summary">
+                    <span class="range-box__title"><?= $t('rankx.range_change') ?></span>
+                    <?php if ($ageRange['younger'] + $ageRange['older'] + $clubRange['younger'] + $clubRange['older'] > 0) : ?>
+                        <span class="range-box__on"><?= $t('rankx.range_on') ?></span>
+                    <?php endif; ?>
+                    <span class="shape__chev" aria-hidden="true"></span>
+                </summary>
+                <div class="range-box__body">
+                    <?= $view->partial('parent/_age-range', [
+                        'title' => Lang::t('rankx.range'),
+                        'younger' => $ageRange['younger'],
+                        'older' => $ageRange['older'],
+                        'max' => $maxAgeSpread,
+                        'url' => static fn (int $y, int $o): string => $rangeUrl(['younger' => $y, 'older' => $o], $clubRange),
+                        'class' => 'is-age',
+                    ]) ?>
+                    <?= $view->partial('parent/_age-range', [
+                        'title' => Lang::t('rankx.club_range'),
+                        'younger' => $clubRange['younger'],
+                        'older' => $clubRange['older'],
+                        'max' => $maxAgeSpread,
+                        'url' => static fn (int $y, int $o): string => $rangeUrl($ageRange, ['younger' => $y, 'older' => $o]),
+                        'class' => 'is-club',
+                    ]) ?>
+                </div>
+            </details>
 
             <?php if ($highlights['best_peer'] !== null) : ?>
                 <p class="rank-best is-age rise">
@@ -239,6 +290,9 @@ $rangeUrl = static function (array $age, array $club) use ($view, $swimmer): str
                             <?php if ($row['age'] !== null) : ?>
                                 <span class="rank-table__place time"><?= $t('rank.place_of', $row['age']['rank'], $row['age']['count']) ?></span>
                                 <?= $row['age']['bar'] ?>
+                                <?php if ($row['age']['gap_ahead_cs'] !== null) : ?>
+                                    <span class="rank-table__gap time"><?= $t('rank.gap_ahead', SwimTime::formatGap((int) $row['age']['gap_ahead_cs'])) ?></span>
+                                <?php endif; ?>
                                 <span class="rank-table__sub">
                                     <?php if (!$row['age']['is_peer']) : ?>
                                         <?= $t('rankx.overall') ?>
@@ -246,9 +300,6 @@ $rangeUrl = static function (array $age, array $club) use ($view, $swimmer): str
                                         <?= $t('rank.peer_of', (int) $row['age']['age']) ?>
                                     <?php else : ?>
                                         <?= $t('rank.peer_range', $row['age']['age_min'], $row['age']['age_max']) ?>
-                                    <?php endif; ?>
-                                    <?php if ($row['age']['gap_ahead_cs'] !== null) : ?>
-                                        · <?= $t('rank.gap_ahead', SwimTime::formatGap((int) $row['age']['gap_ahead_cs'])) ?>
                                     <?php endif; ?>
                                 </span>
                             <?php else : ?>
@@ -260,13 +311,11 @@ $rangeUrl = static function (array $age, array $club) use ($view, $swimmer): str
                             <?php if ($row['club'] !== null) : ?>
                                 <span class="rank-table__place time"><?= $t('rank.place_of', $row['club']['rank'], $row['club']['count']) ?></span>
                                 <?= $row['club']['bar'] ?>
-                                <span class="rank-table__sub">
-                                    <?php if ($row['club']['gap_ahead_cs'] !== null) : ?>
-                                        <?= $t('club.gap_above', SwimTime::formatGap((int) $row['club']['gap_ahead_cs'])) ?>
-                                    <?php elseif ($row['club']['rank'] === 1) : ?>
-                                        <?= $t('club.top') ?>
-                                    <?php endif; ?>
-                                </span>
+                                <?php if ($row['club']['gap_ahead_cs'] !== null) : ?>
+                                    <span class="rank-table__gap time"><?= $t('club.gap_above', SwimTime::formatGap((int) $row['club']['gap_ahead_cs'])) ?></span>
+                                <?php elseif ($row['club']['rank'] === 1) : ?>
+                                    <span class="rank-table__gap rank-table__gap--top"><?= $t('club.top') ?></span>
+                                <?php endif; ?>
                             <?php else : ?>
                                 <span class="rank-table__sub"><?= $t('rankx.club_none') ?></span>
                             <?php endif; ?>

@@ -788,6 +788,54 @@
 })();
 
 /*
+ * 成績タブ: 「前回と比べる」「同じ年齢」「同じクラブ」のスイッチの入り切りを、この端末に覚えておく。
+ *
+ * 年齢の幅を変えるとページを読み込み直すので、覚えておかないと切ったスイッチが全部入った状態に戻る。
+ * 覚える先はブラウザの localStorage（サーバーには送らない）。使えない環境では何もしない
+ *（スイッチ自体は CSS だけで動く）。数え上げ（下）より先に動かして、切ってある比較は数えさせない。
+ */
+(function () {
+    'use strict';
+
+    var IDS = ['show-prev', 'show-age', 'show-club'];
+    var PREFIX = 'dt.switch.';
+
+    function start() {
+        IDS.forEach(function (id) {
+            var input = document.getElementById(id);
+
+            if (!input) {
+                return;
+            }
+
+            try {
+                var saved = window.localStorage.getItem(PREFIX + id);
+
+                if (saved === '0' || saved === '1') {
+                    input.checked = saved === '1';
+                }
+
+                input.addEventListener('change', function () {
+                    try {
+                        window.localStorage.setItem(PREFIX + id, input.checked ? '1' : '0');
+                    } catch (error) {
+                        // 保存できなくても、その場の切り替えは動く。
+                    }
+                });
+            } catch (error) {
+                // localStorage が使えない（プライベートブラウズなど）。
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();
+
+/*
  * 成績タブ ①: 前回から縮めた秒数を、0 から数え上げる（templates/parent/_cmp-card.php の data-countup）。
  *
  * data-countup は 1/100 秒の整数。カードが画面に入ったら約 1 秒かけて結果まで数え、

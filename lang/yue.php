@@ -183,7 +183,7 @@ return [
     'rank.gap_bridge' => '+%s',
     'rank.none' => '冇名次',
     'prog.peer_line' => '同齡中位',
-    'prog.peer_note' => '虛線係嗰場比賽同齡選手嘅中位數時間。',
+    'prog.peer_note' => '淺色線係嗰場比賽同齡選手嘅中位數時間。',
     'prog.total_drop' => '由第一次計 %s',
 
     'gender.M' => '男子',
@@ -540,6 +540,13 @@ return [
     'tools.log_none' => '仲未有紀錄。',
 
     // 設定
+    'scores.meet_pb' => '今次比賽嘅個人最佳',
+    'scores.meet_pb_of' => '%1$d / %2$d 場',
+    'scores.meet_drop' => '合共快咗 %s 秒',
+    'scores.jump' => '跳去頁面入面',
+    'rankx.range_change' => '改比較嘅年齡範圍',
+    'rankx.range_on' => '用緊闊啲嘅範圍',
+    'err.back' => '返去賽程',
     'settings.title' => '設定',
     'settings.lang_note' => '一開始會跟返呢部機嘅語言設定。喺度揀咗之後，呢部機就會一直用你揀嘅語言。',
     'settings.logout_note' => '登出之後，下次打開要再輸入通行碼。',

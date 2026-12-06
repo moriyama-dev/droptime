@@ -77,7 +77,7 @@ return [
 
         foreach (explode(' ', $m[1][0]) as $point) {
             $y = (float) explode(',', $point)[1];
-            Assert::true($y >= 0.0 && $y <= 300.0, '描画領域の中に収まる: ' . $y);
+            Assert::true($y >= 16.0 && $y <= 184.0, '描画領域の中に収まる: ' . $y);
         }
     },
     'ラベルの特殊文字がエスケープされる' => static function (): void {
@@ -91,5 +91,57 @@ return [
 
         Assert::false(str_contains($svg, '<b>'));
         Assert::true(str_contains($svg, '&lt;b&gt;'));
+    },
+    '日付の目盛りは最初・最後・自己ベストの日の 3 つまで' => static function (): void {
+        $swims = [];
+
+        foreach (['2025-01-10', '2025-03-01', '2025-05-01', '2025-07-01', '2025-09-01', '2025-11-01', '2026-01-10', '2026-03-01'] as $i => $date) {
+            // 5 回目（2025-09-01）がいちばん速い。
+            $swims[] = ['date' => $date, 'time_cs' => $i === 4 ? 4000 : 4500 - $i * 10, 'is_pb' => $i <= 4];
+        }
+
+        $svg = LineChartSvg::render(chartShape($swims));
+        preg_match_all('/<text class="chart__tick"[^>]*text-anchor="(start|middle|end)">([^<]+)</', $svg, $m);
+
+        Assert::same(['start', 'middle', 'end'], $m[1], '両端は内側へ寄せ、自己ベストは真ん中合わせ');
+        Assert::same(['25/1/10', '25/9/1', '26/3/1'], $m[2]);
+    },
+    '自己ベストが最初か最後の日なら、日付の目盛りは 2 つ' => static function (): void {
+        $svg = LineChartSvg::render(chartShape([
+            ['date' => '2025-10-19', 'time_cs' => 4512, 'is_pb' => true],
+            ['date' => '2026-01-10', 'time_cs' => 4450, 'is_pb' => true],
+            ['date' => '2026-02-08', 'time_cs' => 4380, 'is_pb' => true],
+        ]));
+
+        Assert::same(2, preg_match_all('/<text class="chart__tick"[^>]*text-anchor="(start|middle|end)">/', $svg));
+    },
+    '自己ベストの日が端に近いときは、重なるので出さない' => static function (): void {
+        $svg = LineChartSvg::render(chartShape([
+            ['date' => '2025-01-01', 'time_cs' => 4512, 'is_pb' => true],
+            ['date' => '2025-01-20', 'time_cs' => 4300, 'is_pb' => true],
+            ['date' => '2026-01-01', 'time_cs' => 4400, 'is_pb' => false],
+        ]));
+
+        Assert::same(0, preg_match_all('/text-anchor="middle">/', $svg), '最初の日付のすぐ隣なので省く');
+    },
+    '図は携帯の幅で作る（文字が縮まずに読める）' => static function (): void {
+        $svg = LineChartSvg::render(chartShape([
+            ['date' => '2025-10-19', 'time_cs' => 4512, 'is_pb' => true],
+            ['date' => '2026-02-08', 'time_cs' => 4380, 'is_pb' => true],
+        ]));
+
+        Assert::true(str_contains($svg, 'viewBox="0 0 360 214"'), '同年齢の線が無いときは凡例の段を取らない');
+    },
+    '同年齢の線があるときは、名前を図の下の凡例に出す' => static function (): void {
+        $peer = static fn (int $median): array => ['peer' => ['median_cs' => $median]];
+        $svg = LineChartSvg::render(chartShape([
+            ['date' => '2025-10-19', 'time_cs' => 4512, 'is_pb' => true, 'rank' => $peer(4400)],
+            ['date' => '2026-02-08', 'time_cs' => 4380, 'is_pb' => true, 'rank' => $peer(4350)],
+        ]));
+
+        Assert::true(str_contains($svg, 'viewBox="0 0 360 234"'), '凡例の段だけ背が高くなる');
+        Assert::true(str_contains($svg, 'chart__legend-line'));
+        Assert::same(1, preg_match('/class="chart__peer-label" x="\d+" y="(\d+)"/', $svg, $m));
+        Assert::true((int) $m[1] > 214, '凡例は日付の目盛りより下');
     },
 ];

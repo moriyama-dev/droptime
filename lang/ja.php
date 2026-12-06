@@ -191,7 +191,7 @@ return [
     'rank.gap_bridge' => '+%s',
     'rank.none' => '順位なし',
     'prog.peer_line' => '同年齢の真ん中',
-    'prog.peer_note' => '破線は、その大会に出た同い年の選手のタイムの真ん中です。',
+    'prog.peer_note' => '薄い線は、その大会に出た同い年の選手のタイムの真ん中です。',
     'prog.total_drop' => '初回から %s',
 
     // 種目・泳法などのドメイン語彙
@@ -553,6 +553,13 @@ return [
     'tools.log_none' => 'まだ記録がありません。',
 
     // 設定
+    'scores.meet_pb' => 'この大会の自己ベスト',
+    'scores.meet_pb_of' => '%1$d / %2$d レース',
+    'scores.meet_drop' => '合わせて %s 秒 縮めた',
+    'scores.jump' => 'ページの中へ移動',
+    'rankx.range_change' => '比べる年齢の幅を変える',
+    'rankx.range_on' => '幅を広げて比較中',
+    'err.back' => 'スケジュールへ戻る',
     'settings.title' => '設定',
     'settings.lang_note' => '最初は、この端末の言語の設定に合わせて表示します。ここで選ぶと、この端末では選んだ言語のままになります。',
     'settings.logout_note' => 'ログアウトすると、次に開くときに合言葉が要ります。',

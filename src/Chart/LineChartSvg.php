@@ -25,12 +25,22 @@ use DropTime\Support\Lang;
  */
 final class LineChartSvg
 {
-    private const WIDTH = 640;
-    private const HEIGHT = 300;
-    private const PAD_LEFT = 74;
-    private const PAD_RIGHT = 20;
-    private const PAD_TOP = 18;
-    private const PAD_BOTTOM = 46;
+    /*
+     * 図の大きさは携帯の幅に合わせる。携帯では図がほぼ等倍で出るので、CSS で 11px と決めた
+     * 目盛りの文字がそのままの大きさで読める（以前は 640 幅の図を半分ほどに縮めて出していたので、
+     * 文字が 6px ほどになり読めなかった）。広い画面では CSS が図の幅を抑える。
+     */
+    private const WIDTH = 360;
+    private const PLOT_HEIGHT = 168;
+    private const PAD_LEFT = 56;
+    private const PAD_RIGHT = 14;
+    private const PAD_TOP = 16;
+    /** 日付の目盛りの段。 */
+    private const PAD_BOTTOM = 30;
+    /** 同年齢の線の凡例を出すときに、下に足す段。 */
+    private const LEGEND_HEIGHT = 20;
+    /** 日付の目盛り 1 つの幅の見積もり（重なりの判定用）。 */
+    private const DATE_LABEL_WIDTH = 50;
 
     /**
      * @param array{label: string, swims: list<array{date: string, time_cs: int, is_pb: bool}>} $shape
@@ -49,7 +59,8 @@ final class LineChartSvg
         [$yMin, $yMax, $ticks] = self::yScale($swims, $peers);
 
         $plotW = self::WIDTH - self::PAD_LEFT - self::PAD_RIGHT;
-        $plotH = self::HEIGHT - self::PAD_TOP - self::PAD_BOTTOM;
+        $plotH = self::PLOT_HEIGHT;
+        $height = self::PAD_TOP + $plotH + self::PAD_BOTTOM + ($peers !== null ? self::LEGEND_HEIGHT : 0);
 
         $toX = static fn (float $u): float => self::PAD_LEFT + $u * $plotW;
         // 上ほど速い: 最小タイム（速い）が上端、最大タイム（遅い）が下端。
@@ -62,7 +73,7 @@ final class LineChartSvg
         $svg[] = sprintf(
             '<svg class="chart" viewBox="0 0 %d %d" role="img" aria-label="%s" preserveAspectRatio="xMidYMid meet">',
             self::WIDTH,
-            self::HEIGHT,
+            $height,
             $ariaLabel
         );
         $svg[] = '<title>' . $ariaLabel . '</title>';
@@ -85,18 +96,21 @@ final class LineChartSvg
             );
         }
 
-        // 日付の目盛り。混み合うときは間引く。
-        foreach (self::dateTickIndexes(count($swims)) as $index) {
-            $x = $toX($xs[$index]);
+        // 日付の目盛り。最初・最後・自己ベストの日だけを出す（全部出すと重なって読めない）。
+        $dateY = self::PAD_TOP + $plotH + 20;
+
+        foreach (self::dateTicks($swims, array_map($toX, $xs)) as $tick) {
             $svg[] = sprintf(
-                '<text class="chart__tick" x="%.1f" y="%d" text-anchor="middle">%s</text>',
-                $x,
-                self::HEIGHT - self::PAD_BOTTOM + 22,
-                self::e(self::dateLabel($swims[$index]['date'], $swims))
+                '<text class="chart__tick" x="%.1f" y="%d" text-anchor="%s">%s</text>',
+                $tick['x'],
+                $dateY,
+                $tick['anchor'],
+                self::e(self::dateLabel($swims[$tick['index']]['date'], $swims))
             );
         }
 
         // 同年齢の中央値。自分の線より先に描いて背面に置く。
+        // 線の名前は図の中に置かず、下の凡例に出す（図の中だと自分の点や線に重なる）。
         if ($peers !== null) {
             $peerPoints = [];
 
@@ -105,10 +119,19 @@ final class LineChartSvg
             }
 
             $svg[] = '<polyline class="chart__peer-line" points="' . implode(' ', $peerPoints) . '" pathLength="100"/>';
+
+            $legendY = $height - 8;
             $svg[] = sprintf(
-                '<text class="chart__peer-label" x="%.1f" y="%.1f">%s</text>',
-                $toX($xs[count($xs) - 1]) - 4,
-                $toY($peers[count($peers) - 1]) - 8,
+                '<line class="chart__legend-line" x1="%d" y1="%d" x2="%d" y2="%d"/>',
+                self::PAD_LEFT,
+                $legendY - 4,
+                self::PAD_LEFT + 22,
+                $legendY - 4
+            );
+            $svg[] = sprintf(
+                '<text class="chart__peer-label" x="%d" y="%d">%s</text>',
+                self::PAD_LEFT + 28,
+                $legendY,
                 self::e(Lang::t('prog.peer_line'))
             );
         }
@@ -133,10 +156,10 @@ final class LineChartSvg
             $svg[] = '<g class="chart__point">';
 
             if ($swim['is_pb']) {
-                $svg[] = sprintf('<circle class="chart__pb-ring" cx="%.1f" cy="%.1f" r="9"/>', $x, $y);
-                $svg[] = sprintf('<circle class="chart__pb" cx="%.1f" cy="%.1f" r="5"/>', $x, $y);
+                $svg[] = sprintf('<circle class="chart__pb-ring" cx="%.1f" cy="%.1f" r="7.5"/>', $x, $y);
+                $svg[] = sprintf('<circle class="chart__pb" cx="%.1f" cy="%.1f" r="4.5"/>', $x, $y);
             } else {
-                $svg[] = sprintf('<circle class="chart__dot" cx="%.1f" cy="%.1f" r="4"/>', $x, $y);
+                $svg[] = sprintf('<circle class="chart__dot" cx="%.1f" cy="%.1f" r="3.5"/>', $x, $y);
             }
 
             $svg[] = '</g>';
@@ -172,7 +195,7 @@ final class LineChartSvg
         }
 
         $positions = [];
-        $minGap = 0.035; // 同日・近接日が重ならない最小間隔
+        $minGap = 0.07; // 同日・近接日の点が重ならない最小間隔（図の幅 290 ほどで約 20px）
         $previous = -1.0;
 
         foreach ($times as $time) {
@@ -264,21 +287,44 @@ final class LineChartSvg
         return 120000;
     }
 
-    /** @return list<int> */
-    private static function dateTickIndexes(int $count): array
+    /**
+     * 日付の目盛りを出す泳ぎ。最初と最後は必ず出し、自己ベストの日は、両端の文字に
+     * 重ならないときだけ出す。両端は図の外へはみ出さないよう、文字を内側へ寄せる。
+     *
+     * @param list<array{date: string, time_cs: int, is_pb: bool}> $swims
+     * @param list<float> $xs 各泳ぎの横位置（図の座標）
+     * @return list<array{index: int, x: float, anchor: string}>
+     */
+    private static function dateTicks(array $swims, array $xs): array
     {
-        if ($count <= 6) {
-            return range(0, $count - 1);
+        $last = count($swims) - 1;
+        $left = self::PAD_LEFT - 10.0;
+        $right = self::WIDTH - 2.0;
+
+        $ticks = [
+            ['index' => 0, 'x' => $left, 'anchor' => 'start'],
+            ['index' => $last, 'x' => $right, 'anchor' => 'end'],
+        ];
+
+        // 自己ベスト（いちばん速い回。同じタイムなら最初に出した回）。
+        $best = 0;
+
+        foreach ($swims as $i => $swim) {
+            if ($swim['time_cs'] < $swims[$best]['time_cs']) {
+                $best = $i;
+            }
         }
 
-        // 最初・最後を含めて 5 点ほどに間引く。
-        $indexes = [];
+        $half = self::DATE_LABEL_WIDTH / 2;
 
-        for ($i = 0; $i < 5; $i++) {
-            $indexes[] = (int) round($i * ($count - 1) / 4);
+        if ($best !== 0 && $best !== $last
+            && $swims[$best]['date'] !== $swims[0]['date'] && $swims[$best]['date'] !== $swims[$last]['date']
+            && $xs[$best] - $half > $left + self::DATE_LABEL_WIDTH + 4
+            && $xs[$best] + $half < $right - self::DATE_LABEL_WIDTH - 4) {
+            array_splice($ticks, 1, 0, [['index' => $best, 'x' => $xs[$best], 'anchor' => 'middle']]);
         }
 
-        return array_values(array_unique($indexes));
+        return $ticks;
     }
 
     /** @param list<array{date: string, time_cs: int, is_pb: bool}> $swims */

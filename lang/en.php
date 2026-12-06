@@ -183,7 +183,7 @@ return [
     'rank.gap_bridge' => '+%s',
     'rank.none' => 'No placing',
     'prog.peer_line' => 'Same age (median)',
-    'prog.peer_note' => 'The dashed line is the median time of the same-age swimmers in that meet.',
+    'prog.peer_note' => 'The faint line is the median time of the same-age swimmers in that meet.',
     'prog.total_drop' => '%s since the first swim',
 
     'gender.M' => 'Boys',
@@ -339,7 +339,7 @@ return [
     'src.wayback' => 'Independent copies may also exist at',
     'admin.evidence_title' => 'Meets without a saved source',
     'admin.evidence_note' => 'Save proof that these results were public. Run on the development machine (needs headless Chrome), then deploy var/evidence.',
-    'cmp.toggle' => 'Compare with last time',
+    'cmp.toggle' => 'Compare',
     'cmp.now' => 'Now',
     'cmp.prev' => 'Last',
     'cmp.first' => 'First swim',
@@ -540,6 +540,13 @@ return [
     'tools.log_none' => 'No record yet.',
 
     // 設定
+    'scores.meet_pb' => 'Personal bests at this meet',
+    'scores.meet_pb_of' => '%1$d of %2$d races',
+    'scores.meet_drop' => '%s s dropped in total',
+    'scores.jump' => 'Jump within this page',
+    'rankx.range_change' => 'Change the age range',
+    'rankx.range_on' => 'Wider range in use',
+    'err.back' => 'Back to the schedule',
     'settings.title' => 'Settings',
     'settings.lang_note' => 'DropTime starts in your device\'s language. Choose one here to keep it on this device.',
     'settings.logout_note' => 'After you log out, you will need the passphrase to open DropTime again.',

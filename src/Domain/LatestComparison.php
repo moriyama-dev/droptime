@@ -20,7 +20,10 @@ final class LatestComparison
      * $meetId を渡すと、その大会の泳ぎだけを比べる（ホームの「この大会の泳ぎ」）。
      *
      * @param list<array<string, mixed>> $shapes
-     * @return array{meet_name: string, meet_id: int, date: string, races: list<array<string, mixed>>}|null
+     * 戻り値の pb_count は、この大会で自己ベストを更新した泳ぎの数（初めての種目は数えない）。
+     * drop_cs は、前回より速かった泳ぎで縮めた 1/100 秒の合計。
+     *
+     * @return array{meet_name: string, meet_id: int, date: string, races: list<array<string, mixed>>, pb_count: int, drop_cs: int}|null
      */
     public static function of(array $shapes, ?int $meetId = null): ?array
     {
@@ -85,7 +88,21 @@ final class LatestComparison
         };
         usort($races, static fn (array $a, array $b): int => $order($a) <=> $order($b));
 
-        return $meet + ['date' => $latestDate, 'races' => $races];
+        // ページのいちばん上に出す、この大会のまとめ。数えるのは同じコースで比べられる泳ぎだけ
+        //（コース違いは同じ物差しでないので入れない）。
+        $pbCount = 0;
+        $dropCs = 0;
+
+        foreach ($races as $race) {
+            if ($race['previous'] === null || $race['cross_course']) {
+                continue;
+            }
+
+            $pbCount += $race['swim']['is_pb'] ? 1 : 0;
+            $dropCs += max(0, -(int) $race['swim']['delta_cs']);
+        }
+
+        return $meet + ['date' => $latestDate, 'races' => $races, 'pb_count' => $pbCount, 'drop_cs' => $dropCs];
     }
 
     /**
