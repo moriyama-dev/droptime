@@ -60,6 +60,8 @@ return [
     'home.cd_soon' => 'Coming up!',
     'home.cd_running' => 'This event has started',
     'home.cd_done' => 'Finished swimming',
+    'home.cd_result' => 'Result',
+    'home.cd_vs_seed' => 'vs. seed time:',
     'home.cd_done_at' => 'Swam around %s — great job!',
     'home.cd_at' => 'around %s',
     'home.cd_next' => 'next event',

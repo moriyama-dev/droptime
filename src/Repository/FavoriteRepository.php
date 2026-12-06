@@ -174,6 +174,54 @@ final class FavoriteRepository
     }
 
     /**
+     * 泳ぎ終わった種目の結果。正式な結果（results）を先に、まだ無いものは大会当日に本番が
+     * 速報サイトから読んだ結果（live_results）で補う。スケジュールの「泳ぎ終わりました」のカードに出す。
+     *
+     * @param list<array{swimmer_id: int, event_id: int}> $pairs
+     * @return array<string, array{final_time_cs: ?int, place: ?int, status: string}> 'swimmer_id|event_id' => 結果
+     */
+    public function resultsFor(array $pairs): array
+    {
+        if ($pairs === []) {
+            return [];
+        }
+
+        $where = implode(' OR ', array_fill(0, count($pairs), '(x.swimmer_id = ? AND x.event_id = ?)'));
+        $params = [];
+
+        foreach ($pairs as $pair) {
+            $params[] = (int) $pair['swimmer_id'];
+            $params[] = (int) $pair['event_id'];
+        }
+
+        $official = $this->db->select(
+            'SELECT x.swimmer_id, x.event_id, x.final_time_cs, x.place, x.status FROM results x WHERE ' . $where,
+            $params
+        );
+        $live = $this->db->select(
+            'SELECT x.swimmer_id, x.event_id, x.final_time_cs, x.place, x.status FROM ('
+            . 'SELECT lr.swimmer_id, e.id AS event_id, lr.final_time_cs, lr.place, lr.status'
+            . ' FROM live_results lr'
+            . ' JOIN events e ON e.meet_id = lr.meet_id AND e.event_number = lr.event_number AND e.round = lr.round'
+            . ') x WHERE ' . $where,
+            $params
+        );
+
+        $found = [];
+
+        // 速報を先に入れ、正式な結果で上書きする。
+        foreach ([...$live, ...$official] as $row) {
+            $found[(int) $row['swimmer_id'] . '|' . (int) $row['event_id']] = [
+                'final_time_cs' => $row['final_time_cs'] === null ? null : (int) $row['final_time_cs'],
+                'place' => $row['place'] === null ? null : (int) $row['place'],
+                'status' => (string) $row['status'],
+            ];
+        }
+
+        return $found;
+    }
+
+    /**
      * お気に入り選手の最近の結果。ホームの下段に出す。
      *
      * @return list<array<string, mixed>>

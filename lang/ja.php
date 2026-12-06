@@ -64,6 +64,8 @@ return [
     'home.cd_soon' => 'まもなく！',
     'home.cd_running' => 'この種目が始まっています',
     'home.cd_done' => '泳ぎ終わりました',
+    'home.cd_result' => '結果',
+    'home.cd_vs_seed' => '持ちタイムより',
     'home.cd_done_at' => '%s ごろに泳ぎました。おつかれさま！',
     'home.cd_at' => '%s ごろ',
     'home.cd_next' => '次の種目',

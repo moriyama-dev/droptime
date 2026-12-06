@@ -60,6 +60,8 @@ return [
     'home.cd_soon' => '就快到喇！',
     'home.cd_running' => '呢個項目已經開始',
     'home.cd_done' => '游完喇',
+    'home.cd_result' => '成績',
+    'home.cd_vs_seed' => '比報名時間',
     'home.cd_done_at' => '%s 左右游咗，辛苦晒！',
     'home.cd_at' => '大約 %s',
     'home.cd_next' => '下一個項目',

@@ -2700,6 +2700,38 @@ button.topbar__switch {
     font-size: 0.9rem;
 }
 
+/* 泳ぎ終わった種目の結果。タイムを大きく、持ちタイムより速ければ金色で。 */
+.countdown__result {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    animation: dt-rise 0.6s ease-out 0.1s both;
+}
+
+.countdown__result-label {
+    color: var(--dt-text-muted);
+    font-size: 0.9rem;
+}
+
+.countdown__result-time {
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--dt-accent, #00c2a8);
+}
+
+.countdown__result-place {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.countdown__drop {
+    color: var(--dt-gold);
+    font-weight: 700;
+    animation: dt-rise 0.6s ease-out 0.25s both;
+}
+
 /* 終わった種目の割合。表示された瞬間に左からグィーンと伸びる。 */
 .countdown__bar {
     display: block;

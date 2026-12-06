@@ -94,6 +94,23 @@ $countdown = static function (array $live) use ($t): string {
                                 <div class="countdown">
                                     <span class="countdown__big"><?= $countdown($live) ?></span>
                                     <?php if ($live['status'] === 'done') : ?>
+                                        <?php
+                                        $result = $entry['result'] ?? null;
+                                        $swum = $result !== null && $result['status'] === 'OK' && $result['final_time_cs'] !== null ? (int) $result['final_time_cs'] : null;
+                                        $seed = !$entry['seed_is_ntime'] && $entry['seed_time_cs'] !== null ? (int) $entry['seed_time_cs'] : null;
+                                        ?>
+                                        <?php if ($swum !== null) : ?>
+                                            <span class="countdown__result">
+                                                <span class="countdown__result-label"><?= $t('home.cd_result') ?></span>
+                                                <span class="countdown__result-time time"><?= $e(SwimTime::format($swum)) ?></span>
+                                                <?php if ($result['place'] !== null) : ?>
+                                                    <span class="countdown__result-place"><?= $t('common.place', (int) $result['place']) ?></span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <?php if ($seed !== null && $swum < $seed) : ?>
+                                                <span class="countdown__drop"><?= $t('home.cd_vs_seed') ?> <?= $t('cmp.faster', ltrim(SwimTime::formatDelta($swum - $seed), '-')) ?></span>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
                                         <span class="countdown__sub"><?= $t('home.cd_done_at', $live['time']) ?></span>
                                     <?php elseif ($live['status'] === 'upcoming') : ?>
                                         <span class="countdown__sub">

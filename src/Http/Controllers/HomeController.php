@@ -51,7 +51,7 @@ final class HomeController extends Controller
         $planner = new RacePlanRepository($this->context->db, $this->context->config->int('schedule.lanes', 8));
         $planned = $planner->plan($favorites->upcomingEntries($profileId, $today), $today, $now);
         $todayWindows = RacePlanRepository::todayWindows($planned);
-        $meetGroups = $this->withoutFinished($planned);
+        $meetGroups = $this->withResults($this->withoutFinished($planned), $favorites);
         $meetDay = $todayWindows !== [] || array_filter($meetGroups, static fn (array $group): bool => $group['is_today']) !== [];
 
         return $this->view('parent/home', [
@@ -91,6 +91,35 @@ final class HomeController extends Controller
         }
 
         return $kept;
+    }
+
+    /**
+     * 今日泳ぎ終わった種目に、取り込めた結果（タイム・順位）を付ける。まだ無ければ付けない。
+     *
+     * @param list<array<string, mixed>> $groups
+     * @return list<array<string, mixed>>
+     */
+    private function withResults(array $groups, FavoriteRepository $favorites): array
+    {
+        $pairs = [];
+
+        foreach ($groups as $group) {
+            foreach ($group['entries'] as $entry) {
+                if (($entry['live']['status'] ?? null) === LiveSchedule::DONE) {
+                    $pairs[] = ['swimmer_id' => (int) $entry['swimmer_id'], 'event_id' => (int) $entry['event_id']];
+                }
+            }
+        }
+
+        $results = $favorites->resultsFor($pairs);
+
+        foreach ($groups as $g => $group) {
+            foreach ($group['entries'] as $i => $entry) {
+                $groups[$g]['entries'][$i]['result'] = $results[(int) $entry['swimmer_id'] . '|' . (int) $entry['event_id']] ?? null;
+            }
+        }
+
+        return $groups;
     }
 
     /** 通知の購読に使う公開鍵。設定が無ければ空（通知の欄を出さない）。 */
