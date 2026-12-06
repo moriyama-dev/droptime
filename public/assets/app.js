@@ -992,16 +992,17 @@
 })();
 
 /*
- * 設定: 合言葉のコピー。クリップボードが使えない環境ではボタンを出さない。
+ * コピーのボタン（設定の合言葉、管理画面のコマンド）。クリップボードが使えない環境ではボタンを出さない。
  */
 (function () {
     'use strict';
 
-    function start() {
-        var button = document.querySelector('[data-copy-button]');
-        var source = document.querySelector('[data-copy-source]');
+    function setup(button) {
+        // ボタンと写す元を [data-copy] で囲んであれば、その中の元を写す（1 ページに何組も置ける）。
+        var scope = button.closest('[data-copy]') || document;
+        var source = scope.querySelector('[data-copy-source]');
 
-        if (!button || !source || !navigator.clipboard || !window.isSecureContext) {
+        if (!source) {
             return;
         }
 
@@ -1013,6 +1014,14 @@
                 setTimeout(function () { button.textContent = label; }, 2000);
             });
         });
+    }
+
+    function start() {
+        if (!navigator.clipboard || !window.isSecureContext) {
+            return;
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-copy-button]'), setup);
     }
 
     if (document.readyState === 'loading') {

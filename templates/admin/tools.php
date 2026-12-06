@@ -134,11 +134,16 @@ $diagTexts = ['yes', 'no', 'checking', 'mode_app', 'mode_tab', 'perm_granted', '
                             <td class="time"><?= $e($local($row['last_sent_at'])) ?></td>
                             <td class="time"><?= (int) $row['sent_count'] ?></td>
                             <td>
-                                <form method="post" action="<?= $view->url('admin.tools.push.delete') ?>">
-                                    <?= Csrf::field() ?>
-                                    <input type="hidden" name="subscription" value="<?= (int) $row['id'] ?>">
-                                    <button type="submit" class="button button--quiet button--small"><?= $t('tools.sub_delete') ?></button>
-                                </form>
+                                <?php // 利用者の通知の登録を消す操作。1 回押しただけでは消さない。開いてから、赤いボタンをもう一度押す。 ?>
+                                <details class="confirm">
+                                    <summary class="confirm__summary"><?= $t('tools.sub_delete') ?>…</summary>
+                                    <form class="confirm__body" method="post" action="<?= $view->url('admin.tools.push.delete') ?>">
+                                        <?= Csrf::field() ?>
+                                        <input type="hidden" name="subscription" value="<?= (int) $row['id'] ?>">
+                                        <span class="confirm__note"><?= $t('common.confirm_note') ?></span>
+                                        <button type="submit" class="button button--danger button--small"><?= $t('tools.sub_delete_confirm') ?></button>
+                                    </form>
+                                </details>
                             </td>
                         </tr>
                     <?php endforeach; ?>

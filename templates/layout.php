@@ -45,6 +45,15 @@ $langUrl = static function (string $code) use ($basePath, $currentPath, $current
 };
 
 $languages = ['en' => 'EN', 'ja' => '日本語', 'yue' => '廣東話'];
+
+/** 管理用のタブの行き先（このレイアウトはルーターを持たないので、パスをここに書く。src/Http/routes.php と同じにする）。 */
+$adminUrl = [
+    'admin.home' => '/admin',
+    'admin.fetch' => '/admin/fetch',
+    'admin.merges' => '/admin/merges',
+    'admin.feedback' => '/admin/feedback',
+    'admin.tools' => '/admin/tools',
+];
 ?>
 <!doctype html>
 <html lang="<?= $e(Lang::htmlLang()) ?>" data-base="<?= $e($basePath) ?>">
@@ -92,7 +101,35 @@ $languages = ['en' => 'EN', 'ja' => '日本語', 'yue' => '廣東話'];
 <main id="main" class="main">
 <?= $content ?>
 </main>
-<?php if ($isParent) : ?>
+<?php
+/*
+ * 管理画面にいるとき（管理の合言葉を通ったあと）は、下部のタブを管理用に替える。
+ * 保護者用のタブのままだと、統合・テストへの入口が長いページのいちばん下にしか無く、携帯で遠い。
+ * 保護者の画面へは、上部バーの「ユーザー画面」で戻る。
+ */
+$adminTabs = [
+    ['admin.home', 'admin.nav_home', 'M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z',
+        $currentPath === '/admin' || str_starts_with($currentPath, '/admin/imports')],
+    ['admin.fetch', 'admin.nav_fetch', 'M11 4h2v9.2l3.3-3.3 1.4 1.4L12 17l-5.7-5.7 1.4-1.4L11 13.2V4zM5 18h14v2H5v-2z',
+        str_starts_with($currentPath, '/admin/fetch')],
+    ['admin.merges', 'admin.nav_merges', 'M7 4h2v5.2c0 1 .4 2 1.1 2.7L12 13.8l1.9-1.9c.7-.7 1.1-1.7 1.1-2.7V4h2v5.2c0 1.6-.6 3.1-1.8 4.2L13 15.6V20h-2v-4.4l-2.2-2.2A5.9 5.9 0 0 1 7 9.2V4z',
+        str_starts_with($currentPath, '/admin/merges')],
+    ['admin.feedback', 'admin.nav_feedback', 'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
+        str_starts_with($currentPath, '/admin/feedback')],
+    ['admin.tools', 'admin.nav_tools', 'M9 3h6v2h-1v4.6l4.6 8A1.6 1.6 0 0 1 17.2 20H6.8a1.6 1.6 0 0 1-1.4-2.4L10 9.6V5H9V3z',
+        str_starts_with($currentPath, '/admin/tools')],
+];
+?>
+<?php if ($isParent && $inAdmin && Auth::isAdmin()) : ?>
+    <nav class="tabbar" aria-label="<?= $t('admin.nav_label') ?>">
+        <?php foreach ($adminTabs as [$route, $label, $icon, $isActive]) : ?>
+            <a class="tabbar__link<?= $isActive ? ' tabbar__link--active' : '' ?>" href="<?= $e($basePath . $adminUrl[$route]) ?>"<?= $isActive ? ' aria-current="page"' : '' ?>>
+                <svg class="tabbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $icon ?>"/></svg>
+                <span><?= $t($label) ?></span>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+<?php elseif ($isParent) : ?>
     <nav class="tabbar" aria-label="<?= $e($appName) ?>">
         <a class="tabbar__link<?= $active('/') ?>" href="<?= $e($basePath) ?>/">
             <svg class="tabbar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17c1.5 0 1.5-1.2 3.3-1.2S9.2 17 11 17s1.9-1.2 3.7-1.2S16.5 17 18.3 17 20 15.8 20 15.8V18c-1.5 0-1.7 1-3.4 1-1.8 0-1.9-1-3.7-1s-1.8 1-3.6 1c-1.7 0-1.9-1-3.3-1zm9.5-11.5a2 2 0 1 1 4 0 2 2 0 0 1-4 0zM4 13.5s2.8-4.7 5.2-6.4c1.5-1 3 .7 2 2-1 1.4-3.1 3-3.1 3s1.4.8 2.9.8c2 0 2.6-1.4 4.5-1.4v2.3c-1.7 0-1.9 1.1-3.7 1.1s-1.9-1.1-3.7-1.1S6 15 4 13.5z"/></svg>

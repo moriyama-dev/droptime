@@ -26,6 +26,9 @@ use DropTime\Support\Lang;
  */
 final class AdminController extends Controller
 {
+    /** 選手の統合の画面で、1 ページに出す判定待ちの数。 */
+    private const MERGES_PER_PAGE = 20;
+
     public function index(Request $request): Response
     {
         $repository = new ImportRepository($this->context->db);
@@ -63,6 +66,7 @@ final class AdminController extends Controller
             'meets' => $meets,
             'pendingMerges' => $pendingMerges,
             'unreadFeedback' => (new \DropTime\Feedback\FeedbackRepository($this->context->db))->unreadCount(),
+            'sync' => \DropTime\Support\SyncStatus::read(APP_ROOT . '/var'),
             'flash' => Flash::pull(),
         ]);
     }
@@ -202,19 +206,35 @@ final class AdminController extends Controller
      */
     public function merges(Request $request): Response
     {
+        // 判定待ちは数千件になることがある。1 ページに全部は並べず、効く組から 20 件ずつ出す。
+        // 先に出すのは、家族がお気に入りに入れている選手の組、次に自クラブの選手の組
+        //（統合すると、利用者が見ている画面がすぐ良くなる順）。
+        $total = (int) $this->context->db->selectValue(
+            'SELECT COUNT(*) FROM swimmer_merge_candidates WHERE status = :status',
+            ['status' => 'pending']
+        );
+        $pages = max(1, (int) ceil($total / self::MERGES_PER_PAGE));
+        $page = max(1, min($pages, (int) $request->queryString('page', '1')));
+        $offset = ($page - 1) * self::MERGES_PER_PAGE;
+        $club = $this->context->config->string('fetch.club_code', '');
+
         $candidates = $this->context->db->select(
             'SELECT c.id, c.reason, c.created_at,'
             . ' a.id AS a_id, a.full_name AS a_name, a.birth_year AS a_birth, ta.name AS a_team,'
             . ' (SELECT COUNT(*) FROM results r WHERE r.swimmer_id = a.id) AS a_results,'
             . ' b.id AS b_id, b.full_name AS b_name, b.birth_year AS b_birth, tb.name AS b_team,'
-            . ' (SELECT COUNT(*) FROM results r WHERE r.swimmer_id = b.id) AS b_results'
+            . ' (SELECT COUNT(*) FROM results r WHERE r.swimmer_id = b.id) AS b_results,'
+            . ' EXISTS (SELECT 1 FROM favorites f WHERE f.swimmer_id IN (a.id, b.id)) AS is_fav,'
+            . ' (COALESCE(ta.code = :club_a, 0) OR COALESCE(tb.code = :club_b, 0)) AS is_club'
             . ' FROM swimmer_merge_candidates c'
             . ' JOIN swimmers a ON a.id = c.swimmer_id'
             . ' JOIN swimmers b ON b.id = c.candidate_id'
             . ' LEFT JOIN teams ta ON ta.id = a.team_id'
             . ' LEFT JOIN teams tb ON tb.id = b.team_id'
-            . ' WHERE c.status = :status ORDER BY c.created_at, c.id',
-            ['status' => 'pending']
+            . ' WHERE c.status = :status'
+            . ' ORDER BY is_fav DESC, is_club DESC, c.created_at, c.id'
+            . ' LIMIT ' . self::MERGES_PER_PAGE . ' OFFSET ' . $offset,
+            ['status' => 'pending', 'club_a' => $club, 'club_b' => $club]
         );
 
         $merges = $this->context->db->select(
@@ -225,6 +245,10 @@ final class AdminController extends Controller
 
         return $this->view('admin/merges', [
             'candidates' => $candidates,
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+            'perPage' => self::MERGES_PER_PAGE,
             'merges' => $merges,
             'flash' => Flash::pull(),
         ]);

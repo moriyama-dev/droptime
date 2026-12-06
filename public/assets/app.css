@@ -477,6 +477,214 @@ body {
     font-weight: 400;
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   管理画面（Yoshi が主に携帯で使う）
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── いちばん上の「状況」。開いてすぐ、手を打つ必要があるかが分かるように ── */
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+@media (min-width: 600px) {
+    .status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.status-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 72px;
+    padding: 10px 12px 10px 14px;
+    border: 1px solid var(--dt-border);
+    border-left-width: 4px;
+    border-radius: var(--dt-radius);
+    background: var(--dt-surface);
+    color: var(--dt-text);
+    text-decoration: none;
+}
+
+a.status-tile:active { background: var(--dt-surface-raised); }
+
+.status-tile__label {
+    padding-right: 26px;
+    color: var(--dt-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.3;
+}
+
+.status-tile__value {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+/* 印は色だけに頼らない（記号も出す）。 */
+.status-tile__mark {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.status-tile--ok { border-left-color: var(--dt-accent); }
+.status-tile--ok .status-tile__mark { background: rgba(0, 194, 168, 0.18); color: var(--dt-accent); }
+
+.status-tile--warn { border-color: var(--dt-danger); }
+.status-tile--warn .status-tile__mark { background: var(--dt-danger); color: #2a0b06; }
+.status-tile--warn .status-tile__value { color: var(--dt-danger); }
+
+.status-tile--busy { border-left-color: var(--dt-gold); }
+.status-tile--busy .status-tile__mark { background: rgba(255, 201, 77, 0.2); color: var(--dt-gold); }
+
+.status-tile--todo { border-left-color: var(--dt-text-muted); }
+.status-tile--todo .status-tile__mark { background: rgba(255, 255, 255, 0.1); color: var(--dt-text-muted); }
+
+/* ── 畳める枠（取り込み履歴・登録済みの大会） ── */
+
+.fold { padding: 0; }
+
+.fold__summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0 18px 0 16px;
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.fold__summary::-webkit-details-marker { display: none; }
+.fold__title { flex: 1 1 auto; margin: 0; }
+.fold__count { color: var(--dt-text-muted); font-size: 0.85rem; white-space: nowrap; }
+.fold[open] .shape__chev { transform: rotate(45deg); }
+.fold > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.fold > :last-child { margin-bottom: 16px; }
+
+/* ── 取り込み履歴: 1 件を 1 枚の札に（表だと携帯で横にはみ出す） ── */
+
+.import-list {
+    list-style: none;
+    padding: 0;
+}
+
+.import-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 0;
+    border-top: 1px solid var(--dt-border);
+    color: var(--dt-text);
+    text-decoration: none;
+}
+
+.import-card__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+.import-card__id { color: var(--dt-accent); font-weight: 700; }
+.import-card__when { margin-left: auto; color: var(--dt-text-muted); font-size: 0.82rem; }
+.import-card__meet { font-size: 0.95rem; }
+
+.import-card__file {
+    overflow: hidden;
+    color: var(--dt-text-muted);
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── 写して使うコマンド ── */
+
+.copy-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.copy-row__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow-x: auto;
+}
+
+.copy-row .button { flex: none; }
+
+/* ── 危ない操作の確認。1 回押しただけでは実行しない（開いてから、赤いボタンをもう一度押す） ── */
+
+.confirm { display: inline-block; }
+
+.confirm__summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--dt-border);
+    border-radius: var(--dt-radius);
+    color: var(--dt-text-muted);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    cursor: pointer;
+    list-style: none;
+}
+
+.confirm__summary::-webkit-details-marker { display: none; }
+.confirm[open] .confirm__summary { border-color: var(--dt-danger); color: var(--dt-danger); }
+
+.confirm__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.confirm__note { color: var(--dt-danger); font-size: 0.8rem; white-space: nowrap; }
+.confirm__body .button { white-space: nowrap; }
+
+/* ── 選手の統合: 押し間違えないよう「別人」を右端に離す。ページ送り ── */
+
+.button-row--split { align-items: center; }
+.button-row__end { margin-left: auto; }
+
+.merge-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 6px;
+}
+
+.pager {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.pager > :last-child { justify-self: end; }
+.pager__now, .pager__range { color: var(--dt-text-muted); font-size: 0.9rem; }
+.pager__range { margin: 0 0 12px; }
+
 /* ═══ M5: 保護者向け画面 ═══════════════════════════════════════════
  *
  * 使われる場面: 塩素臭い屋内プール、湿気で曇る画面、片手に下の子。
@@ -2211,6 +2419,26 @@ body.has-tabbar {
 .source-row__url { font-family: var(--dt-font-numeric); font-size: 0.82rem; overflow-wrap: anywhere; }
 .source-row__meta { font-size: 0.78rem; color: var(--dt-text-muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .source-row__meta .badge { font-size: 0.72rem; }
+
+/* 出典は大会ごとに畳む。 */
+.source-meet { margin-bottom: 10px; }
+.source-meet__title { display: flex; flex-direction: column; gap: 0; padding: 8px 0; min-width: 0; }
+.source-meet__name { font-weight: 700; line-height: 1.35; }
+
+/* 同じ URL の古い保存は畳んでおく（開けば全部出る）。 */
+.source-more { margin-top: 4px; }
+
+.source-more__summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 4px;
+    color: var(--dt-text-muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.source-more .source-list { margin-left: 12px; padding-left: 10px; border-left: 2px solid var(--dt-border); }
 
 .facts { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 0 0 8px; }
 .facts dt { color: var(--dt-text-muted); font-size: 0.8rem; margin-top: 10px; }

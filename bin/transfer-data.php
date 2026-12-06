@@ -169,4 +169,6 @@ printf(
     (int) $lost,
     $plan['lost'] === [] ? '' : '（お気に入り ID: ' . implode(', ', $plan['lost']) . '）',
 );
+// 管理画面の「状況」に、最後に受け取った時刻を出すための印（src/Support/SyncStatus.php）。
+\DropTime\Support\SyncStatus::markReceived(APP_ROOT . '/var');
 echo "取り込みました。\n";
