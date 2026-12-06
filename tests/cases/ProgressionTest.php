@@ -149,4 +149,38 @@ return [
         Assert::same(4350, $swims[0]['time_cs'], 'sort_order の小さいほう（予選）が先');
         Assert::same(-50, $swims[1]['delta_cs']);
     },
+    '② の並び: 最近泳いだ種目が上で、いちばん新しい大会の種目だけ 3 つまで開く' => static function (): void {
+        $shape = static fn (string $label, int $drop, array $swims): array => [
+            'label' => $label,
+            'total_drop_cs' => $drop,
+            'swims' => array_map(
+                static fn (array $s): array => ['date' => $s[0], 'meet_id' => $s[1], 'time_cs' => 4000],
+                $swims
+            ),
+        ];
+
+        $ordered = Progression::recentFirst([
+            $shape('古い大会だけ', 900, [['2025-10-19', 1], ['2026-02-08', 2]]),
+            $shape('最新・小さく縮めた', 10, [['2026-02-08', 2], ['2026-05-24', 3]]),
+            $shape('最新・大きく縮めた', 300, [['2025-10-19', 1], ['2026-05-24', 3]]),
+            $shape('最新の大会の 1 日目', 50, [['2026-02-08', 2], ['2026-05-23', 3]]),
+            $shape('最新・4 つ目', 5, [['2026-02-08', 2], ['2026-05-24', 3]]),
+        ]);
+
+        Assert::same(
+            ['最新・大きく縮めた', '最新・小さく縮めた', '最新・4 つ目', '最新の大会の 1 日目', '古い大会だけ'],
+            array_column($ordered, 'label'),
+            '新しい日付が上。同じ日は縮めた幅の大きい順'
+        );
+        Assert::same([true, true, true, false, false], array_column($ordered, 'open'), '開くのは上から 3 つまで');
+    },
+    '② の並び: 最新の大会の種目が少なければ、その分だけ開く' => static function (): void {
+        $ordered = Progression::recentFirst([
+            ['label' => 'A', 'total_drop_cs' => 0, 'swims' => [['date' => '2026-05-24', 'meet_id' => 3]]],
+            ['label' => 'B', 'total_drop_cs' => 0, 'swims' => [['date' => '2026-02-08', 'meet_id' => 2]]],
+        ]);
+
+        Assert::same([true, false], array_column($ordered, 'open'));
+        Assert::same([], Progression::recentFirst([]));
+    },
 ];

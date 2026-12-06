@@ -8,7 +8,8 @@ use DropTime\Support\Lang;
 use DropTime\Support\View;
 
 /**
- * 「設定」。ログインの合言葉（他の家族に伝える用）・ホーム画面に追加する手順・ご意見を送る。
+ * 「設定」。ログインの合言葉（他の家族に伝える用）・表示の言語・ホーム画面に追加する手順・ご意見を送る・
+ * ログアウト・管理画面への入口。言語とログアウトは、上部バーを 1 段にするためにここへ移した。
  * コピーの動きは public/assets/app.js（JavaScript が無いとボタンは出ない）。
  * ご意見の欄は JavaScript なしで動く（気持ちの絵文字はラジオボタン）。
  *
@@ -34,6 +35,28 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
     <?php else : ?>
         <p class="panel__note"><?= $t('settings.pass_unset') ?></p>
     <?php endif; ?>
+</section>
+
+<?php
+/*
+ * 表示の言語。最初は端末の言語の設定（Accept-Language）に合わせて出し、ここで選ぶとその端末では選んだ言語のままになる
+ *（Kernel::resolveLanguage。?lang= を受けて Cookie に残し、このページへ戻す）。
+ * 今の言語が読めない人でも選べるよう、選択肢はそれぞれの言語の名前で書く。
+ */
+$languages = ['en' => 'English', 'ja' => '日本語', 'yue' => '廣東話'];
+?>
+<section class="panel" id="language" aria-labelledby="language-title">
+    <h2 class="panel__title" id="language-title"><?= $t('nav.language') ?> <span class="panel__title-sub" lang="en">Language</span></h2>
+    <div class="lang-pick">
+        <?php foreach ($languages as $code => $label) : ?>
+            <?php if (Lang::current() === $code) : ?>
+                <span class="lang-pick__item lang-pick__item--active" aria-current="true"><?= $e($label) ?></span>
+            <?php else : ?>
+                <a class="lang-pick__item" href="<?= $view->url('settings') ?>?lang=<?= $e($code) ?>" lang="<?= $code === 'yue' ? 'yue-Hant' : $e($code) ?>"><?= $e($label) ?></a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
+    <p class="panel__note"><?= $t('settings.lang_note') ?></p>
 </section>
 
 <?php
@@ -130,3 +153,17 @@ $howtoImages = [
         <button type="submit" class="button"><?= $t('feedback.send') ?></button>
     </form>
 </section>
+
+<section class="panel" id="logout" aria-labelledby="logout-title">
+    <h2 class="panel__title" id="logout-title"><?= $t('common.logout') ?></h2>
+    <p class="panel__note"><?= $t('settings.logout_note') ?></p>
+    <form method="post" action="<?= $view->url('logout') ?>">
+        <?= Csrf::field() ?>
+        <button type="submit" class="button button--quiet"><?= $t('common.logout') ?></button>
+    </form>
+</section>
+
+<?php // 管理画面への入口。子どもが迷い込まないよう、上部バーには置かず、いちばん下に控えめに置く（入るには管理者の合言葉が要る）。 ?>
+<nav class="footer-nav">
+    <a class="footer-nav__link" href="<?= $view->url('admin.home') ?>"><?= $t('common.admin_link') ?></a>
+</nav>

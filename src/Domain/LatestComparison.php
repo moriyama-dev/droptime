@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace DropTime\Domain;
 
-use DropTime\Chart\BarSvg;
-
 /**
- * 「いちばん新しい大会の泳ぎ」と「その 1 つ前」の比較。成績タブの ① と、大会当日のホームで使う。
+ * 「いちばん新しい大会の泳ぎ」と「その 1 つ前」の比較。成績タブの ① で使う。
  * Progression::build() の結果（種目の形ごとの泳ぎの系列）から組み立てる。
  */
 final class LatestComparison
@@ -16,8 +14,8 @@ final class LatestComparison
      * ① いちばん新しい大会の泳ぎと、それぞれの「1 つ前」の泳ぎ。
      *
      * 1 つ前は同じ種目（距離・泳法・コース）の直前の泳ぎ。同じ大会の予選と
-     * 決勝なら、決勝の 1 つ前は予選になる。棒の長さはタイムに比例させ、
-     * 0 から描く（縮めた分を誇張しない）。縮めた区間は別の色で塗る。
+     * 決勝なら、決勝の 1 つ前は予選になる。画面では縮めた秒数を主役にして出す
+     *（templates/parent/_cmp-card.php）。
      *
      * $meetId を渡すと、その大会の泳ぎだけを比べる（ホームの「この大会の泳ぎ」）。
      *
@@ -54,13 +52,12 @@ final class LatestComparison
                 $crossCourse = false;
 
                 // 同じコースで初めてなら、別のコース（25m / 50m プール）の 1 つ前を参考に出す。
-                // コースが違うタイムは同じ物差しでないので、縮めた区間は塗らない。
+                // コースが違うタイムは同じ物差しでないので、参考として出す（cross_course）。
                 if ($previous === null) {
                     $previous = self::previousInOtherCourse($shapes, $shape, $latestDate);
                     $crossCourse = $previous !== null;
                 }
 
-                $scale = max($swim['time_cs'], $previous['time_cs'] ?? 0);
                 $isLong = $shape['course'] === 'LCM';
 
                 // 光らせるのは、本当に速くなったと言えるときだけ。同じコースの自己ベスト更新か、
@@ -75,12 +72,6 @@ final class LatestComparison
                     'previous' => $previous,
                     'cross_course' => $crossCourse,
                     'highlight' => $highlight,
-                    'now_bar' => BarSvg::render(
-                        $swim['time_cs'] / $scale,
-                        $highlight || $previous === null ? 'now' : 'plain',
-                        $previous !== null && !$crossCourse ? $previous['time_cs'] / $scale : null
-                    ),
-                    'prev_bar' => $previous === null ? null : BarSvg::render($previous['time_cs'] / $scale, 'prev'),
                 ];
             }
         }

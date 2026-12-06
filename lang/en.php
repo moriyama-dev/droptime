@@ -541,6 +541,8 @@ return [
 
     // 設定
     'settings.title' => 'Settings',
+    'settings.lang_note' => 'DropTime starts in your device\'s language. Choose one here to keep it on this device.',
+    'settings.logout_note' => 'After you log out, you will need the passphrase to open DropTime again.',
     'settings.pass_title' => 'Club passphrase',
     'settings.pass_lead' => 'The club passphrase to sign in to this app is:',
     'settings.copy' => 'Copy',

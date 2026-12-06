@@ -6,6 +6,7 @@ namespace DropTime\Http\Controllers;
 
 use DropTime\Chart\BarSvg;
 use DropTime\Chart\LineChartSvg;
+use DropTime\Chart\SparklineSvg;
 use DropTime\Domain\ClubComparison;
 use DropTime\Domain\LatestComparison;
 use DropTime\Domain\Progression;
@@ -205,6 +206,7 @@ final class ScoreController extends Controller
     private static function history(array $shapes): array
     {
         $charts = [];
+        $multi = [];
         $singles = [];
         $drops = [];
 
@@ -214,7 +216,7 @@ final class ScoreController extends Controller
                 continue;
             }
 
-            $charts[] = ['shape' => $shape, 'svg' => LineChartSvg::render($shape)];
+            $multi[] = $shape;
 
             if ($shape['total_drop_cs'] > 0) {
                 $first = (int) $shape['swims'][0]['time_cs'];
@@ -233,9 +235,15 @@ final class ScoreController extends Controller
             $drops[$i]['bar'] = BarSvg::render($drop['drop_cs'] / $maxDrop, 'drop');
         }
 
-        // 縮めた種目ほど上に。
-        usort($charts, static fn (array $a, array $b): int =>
-            $b['shape']['total_drop_cs'] <=> $a['shape']['total_drop_cs']);
+        // 最近泳いだ種目ほど上に。いちばん新しい大会の種目だけ、最初から開いておく（Progression::recentFirst）。
+        foreach (Progression::recentFirst($multi) as $shape) {
+            $charts[] = [
+                'shape' => $shape,
+                'open' => $shape['open'],
+                'spark' => SparklineSvg::render($shape['swims']),
+                'svg' => LineChartSvg::render($shape),
+            ];
+        }
 
         return ['drops' => $drops, 'charts' => $charts, 'singles' => $singles];
     }

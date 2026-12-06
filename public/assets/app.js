@@ -788,6 +788,162 @@
 })();
 
 /*
+ * 成績タブ ①: 前回から縮めた秒数を、0 から数え上げる（templates/parent/_cmp-card.php の data-countup）。
+ *
+ * data-countup は 1/100 秒の整数。カードが画面に入ったら約 1 秒かけて結果まで数え、
+ * 終わったら親の .cmp-delta__gain に .is-counted を付けて一度弾ませる（動きは app.css）。
+ * 「前回と比べる」を切って入れ直したときも、もう一度数える。
+ *
+ * このファイルが読めない・IntersectionObserver が無い・OS が「視差を減らす」設定の
+ * ときは何もしないので、最初から結果の数字が出ている。数えている間の数字は読み上げに
+ * 渡さず、結果だけを .sr-only の文字で読ませる。
+ */
+(function () {
+    'use strict';
+
+    var DURATION = 1000;
+    var DELAY = 250;
+
+    if (!('IntersectionObserver' in window) || !window.requestAnimationFrame) {
+        return;
+    }
+
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    /* SwimTime::format() と同じ書き方（59.87 / 1:02.50）。 */
+    function format(cs) {
+        var minutes = Math.floor(cs / 6000);
+        var seconds = Math.floor((cs % 6000) / 100);
+        var centi = cs % 100;
+        var tail = (centi < 10 ? '0' : '') + centi;
+
+        if (minutes === 0) {
+            return seconds + '.' + tail;
+        }
+
+        return minutes + ':' + (seconds < 10 ? '0' : '') + seconds + '.' + tail;
+    }
+
+    function finish(el) {
+        if (el._countupFrame) {
+            cancelAnimationFrame(el._countupFrame);
+            el._countupFrame = null;
+        }
+
+        clearTimeout(el._countupTimer);
+        el.textContent = format(el._countupTarget);
+    }
+
+    function run(el) {
+        var gain = el.closest('.cmp-delta__gain');
+        var began = null;
+
+        finish(el);
+        el.textContent = format(0);
+
+        if (gain) {
+            gain.classList.remove('is-counted');
+        }
+
+        function step(now) {
+            if (began === null) {
+                began = now;
+            }
+
+            var progress = Math.min(1, (now - began) / DURATION);
+            // 終わりに向けてゆっくりになる（最後の数字が読める）。
+            var eased = 1 - Math.pow(1 - progress, 3);
+
+            el.textContent = format(Math.round(el._countupTarget * eased));
+
+            if (progress < 1) {
+                el._countupFrame = requestAnimationFrame(step);
+            } else {
+                el._countupFrame = null;
+
+                if (gain) {
+                    gain.classList.add('is-counted');
+                }
+            }
+        }
+
+        el._countupTimer = setTimeout(function () {
+            el._countupFrame = requestAnimationFrame(step);
+        }, DELAY);
+    }
+
+    function start() {
+        var items = Array.prototype.slice.call(document.querySelectorAll('[data-countup]')).filter(function (el) {
+            el._countupTarget = parseInt(el.getAttribute('data-countup'), 10);
+
+            return el._countupTarget > 0;
+        });
+
+        if (items.length === 0) {
+            return;
+        }
+
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    observer.unobserve(entry.target);
+                    run(entry.target);
+                }
+            });
+        }, { threshold: 0.6 });
+
+        items.forEach(function (el) {
+            var spoken = document.createElement('span');
+
+            spoken.className = 'sr-only';
+            spoken.textContent = el.textContent;
+            el.parentNode.insertBefore(spoken, el);
+            el.setAttribute('aria-hidden', 'true');
+            el.textContent = format(0);
+            observer.observe(el);
+        });
+
+        // 「前回と比べる」を入れ直したら、見えているものをもう一度数える。
+        var toggle = document.getElementById('show-prev');
+
+        if (toggle) {
+            toggle.addEventListener('change', function () {
+                if (!toggle.checked) {
+                    return;
+                }
+
+                items.forEach(function (el) {
+                    var box = el.getBoundingClientRect();
+
+                    if (box.bottom > 0 && box.top < window.innerHeight) {
+                        observer.unobserve(el);
+                        run(el);
+                    } else {
+                        finish(el);
+                    }
+                });
+            });
+        }
+
+        // 印刷では、数えていない数字も結果にしておく。
+        window.addEventListener('beforeprint', function () {
+            items.forEach(function (el) {
+                observer.unobserve(el);
+                finish(el);
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();
+
+/*
  * 設定: 合言葉のコピー。クリップボードが使えない環境ではボタンを出さない。
  */
 (function () {

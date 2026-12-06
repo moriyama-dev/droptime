@@ -1339,53 +1339,24 @@ body.has-tabbar {
     gap: 12px;
 }
 
-/* ── 言語切り替え（右上） ─────────────────────────────────────── */
+/* ── 上部バー（1 段。右はログイン前の言語切り替え、または管理画面からユーザー画面へ戻るリンク） ── */
 
 .topbar {
-    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 6px 12px;
-    padding-bottom: 6px;
-}
-
-/* ── 管理画面とユーザー画面の行き来（左上、アプリ名の隣） ─────────── */
-
-.topbar__start {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
+    gap: 12px;
 }
 
 .topbar__switch {
     display: inline-flex;
     align-items: center;
-    min-height: 32px;
-    padding: 0 12px;
+    min-height: 40px;
+    padding: 0 14px;
     border: 1px solid rgba(255, 255, 255, 0.35);
     border-radius: 999px;
     color: #fff;
     text-decoration: none;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     white-space: nowrap;
-}
-
-.topbar__end {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: auto;
-}
-
-.topbar__logout {
-    margin: 0;
-}
-
-button.topbar__switch {
-    background: transparent;
-    font: inherit;
-    font-size: 0.8rem;
-    cursor: pointer;
 }
 
 .topbar__switch:hover {
@@ -1403,7 +1374,7 @@ button.topbar__switch {
 .langswitch__item {
     display: inline-flex;
     align-items: center;
-    min-height: 32px;
+    min-height: 40px;
     padding: 0 12px;
     border-radius: 999px;
     color: rgba(255, 255, 255, 0.75);
@@ -1785,22 +1756,118 @@ button.topbar__switch {
 
 /* ── ② 種目ごとの推移 ──────────────────────────────────────── */
 
+/* 種目は 1 行ずつに畳む（<details>）。畳んだ行に「名前・ベスト・小さな折れ線」を出し、
+   開くと目盛りつきのグラフと記録の一覧が出る。全部開いたままだと画面が長くなりすぎて、
+   下の ③ 順位まで届かないため。開いた中身は表示された瞬間に線が引かれる。 */
 .shape {
     display: block;
-    margin-bottom: 30px;
-    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border: 1px solid var(--dt-border);
+    border-radius: var(--dt-radius);
+    background: var(--dt-surface);
 }
 
+.shape[open] {
+    border-color: #3d6a7e;
+}
+
+.shape__summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    grid-template-areas:
+        "title best chev"
+        "trend trend chev";
+    align-items: center;
+    gap: 4px 10px;
+    min-height: var(--dt-tap);
+    padding: 10px 12px 10px 14px;
+    border-radius: var(--dt-radius);
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.shape__summary::-webkit-details-marker { display: none; }
+.shape__summary:active { background: rgba(255, 255, 255, 0.04); }
+
 .shape__title {
+    grid-area: title;
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
+    line-height: 1.35;
+}
+
+.shape__summary .pb-chip { grid-area: best; }
+
+/* 開閉の印（＞ が下を向く）。 */
+.shape__chev {
+    grid-area: chev;
+    justify-self: center;
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--dt-text-muted);
+    border-bottom: 2px solid var(--dt-text-muted);
+    transform: rotate(-45deg);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shape[open] .shape__chev { transform: rotate(45deg); }
+
+.shape__trend {
+    grid-area: trend;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    min-width: 0;
 }
 
 .shape__drop {
-    margin: 2px 0 8px;
     color: var(--dt-accent);
+    font-size: 0.85rem;
     font-weight: 700;
+}
+
+.shape__body {
+    padding: 0 10px 10px;
+}
+
+.shape__body .swim-log__row:last-child { border-bottom: 0; }
+
+/* 畳んだ行の小さな折れ線（Chart\SparklineSvg）。行が画面に入ると左から引かれる。 */
+.spark {
+    display: block;
+    flex: none;
+    width: 120px;
+    height: 32px;
+    overflow: visible;
+}
+
+.spark__line {
+    fill: none;
+    stroke: var(--dt-accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    animation: dt-draw 0.9s cubic-bezier(0.33, 1, 0.68, 1) 0.2s both;
+}
+
+.spark__last {
+    fill: var(--dt-surface);
+    stroke: var(--dt-accent);
+    stroke-width: 1.6;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dt-pop 0.4s ease-out 0.9s both;
+}
+
+.spark__pb {
+    fill: var(--dt-gold);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dt-pop 0.45s ease-out 1s both;
 }
 
 /* 折れ線と点の登場。 */
@@ -2299,7 +2366,6 @@ button.topbar__switch {
 
 /* スイッチで隠すもの。:has() でページ全体から 1 か所の状態を見る。 */
 .scores-page:has(#show-prev:not(:checked)) .is-prev,
-.scores-page:has(#show-prev:not(:checked)) .bar__gain,
 .scores-page:has(#show-age:not(:checked)) .is-age,
 .scores-page:has(#show-club:not(:checked)) .is-club {
     display: none;
@@ -2320,54 +2386,100 @@ button.topbar__switch {
     box-shadow: 0 6px 22px rgba(255, 201, 77, 0.14);
 }
 
-.cmp-card .rank-card__head { margin-bottom: 10px; }
+.cmp-card .rank-card__head { margin-bottom: 6px; }
 
-.cmp-row {
-    display: grid;
-    /* タイムの列は rem の固定幅。auto や em だと、文字の小さい「前回」の行だけ列が細くなり、
-       棒の入れ物が「今回」より長くなる（2 本の長さを比べる図なので、入れ物は必ず同じ長さにする）。 */
-    grid-template-columns: 3.2rem 1fr 5.6rem;
-    align-items: center;
-    gap: 10px;
-    min-height: 30px;
+/* 主役は「前回から縮めた秒数」。数字だけを大きく出し、画面に入ると 0 から数え上がる
+   （app.js の data-countup）。数え終わると一度だけ弾む。 */
+@keyframes dt-bump {
+    0%   { transform: scale(1); }
+    45%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
 }
 
-.cmp-row__label {
+.cmp-delta {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+    line-height: 1.3;
+}
+
+/* 拡大して現れるので、左端から膨らませる（はみ出しを防ぐ）。 */
+.cmp-delta__gain {
+    display: inline-block;
+    color: var(--dt-gold);
+    font-weight: 700;
+    transform-origin: left center;
+    animation: dt-pop 0.5s ease-out 0.2s both;
+}
+
+.cmp-delta__gain.is-counted {
+    animation: dt-bump 0.45s ease-out both;
+}
+
+.cmp-delta__num {
+    margin-right: 2px;
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.cmp-delta__quiet {
+    color: var(--dt-text-muted);
+    font-size: 0.9rem;
+}
+
+.cmp-times {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+}
+
+.cmp-times__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.cmp-times__label {
     color: var(--dt-text-muted);
     font-size: 0.8rem;
 }
 
-.cmp-row__time {
-    text-align: right;
-    white-space: nowrap;
-    font-size: 1.15rem;
+.cmp-times__time {
+    font-size: 1.3rem;
     font-weight: 700;
 }
 
-.cmp-row--prev .cmp-row__time {
+.cmp-times__item--prev .cmp-times__time {
     color: var(--dt-text-muted);
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 500;
 }
 
-.cmp-card__note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-    margin: 8px 0 0;
-    font-size: 0.9rem;
-}
-
-.cmp-card__gain {
-    color: var(--dt-gold);
-    font-size: 1.05rem;
-    animation: dt-pop 0.6s ease-out 1.2s both;
+.cmp-times__arrow {
+    color: var(--dt-text-muted);
 }
 
 .cmp-card__when {
+    margin: 6px 0 0;
     color: var(--dt-text-muted);
     font-size: 0.78rem;
+}
+
+/* 目には見せず、読み上げにだけ渡す文字（数え上げの途中の数字の代わりに、結果を読ませる）。 */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 /* ── ② 種目ごとに縮めたタイム ─────────────────────────────── */
@@ -2508,12 +2620,6 @@ button.topbar__switch {
     font-size: 0.75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-/* 拡大して現れるので、行の幅で左端から膨らませる（はみ出しを防ぐ）。 */
-.cmp-card__gain {
-    display: inline-block;
-    transform-origin: left center;
 }
 
 .scores-page .footnote a { color: var(--dt-accent); }
@@ -3043,6 +3149,42 @@ button.topbar__switch {
 .settings__actions {
     margin: 4px 0 12px;
     text-align: center;
+}
+
+/* 設定: 表示の言語。3 つを横に並べ、今の言語を塗る。 */
+.panel__title-sub {
+    margin-left: 6px;
+    color: var(--dt-text-muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+}
+
+.lang-pick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 4px 0 12px;
+}
+
+.lang-pick__item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--dt-tap);
+    padding: 0 6px;
+    border: 1px solid var(--dt-border);
+    border-radius: var(--dt-radius);
+    color: var(--dt-text);
+    text-decoration: none;
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+.lang-pick__item--active {
+    border-color: var(--dt-accent);
+    background: var(--dt-accent);
+    color: #06202a;
+    font-weight: 700;
 }
 
 /* タブが 5 つになったので、とても狭い画面ではタブの文字を少し小さくする。 */

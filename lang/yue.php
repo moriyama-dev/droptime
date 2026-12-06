@@ -541,6 +541,8 @@ return [
 
     // 設定
     'settings.title' => '設定',
+    'settings.lang_note' => '一開始會跟返呢部機嘅語言設定。喺度揀咗之後，呢部機就會一直用你揀嘅語言。',
+    'settings.logout_note' => '登出之後，下次打開要再輸入通行碼。',
     'settings.pass_title' => '泳會通行碼',
     'settings.pass_lead' => '登入呢個 App 嘅泳會通行碼係：',
     'settings.copy' => '複製',

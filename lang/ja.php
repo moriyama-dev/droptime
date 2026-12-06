@@ -554,6 +554,8 @@ return [
 
     // 設定
     'settings.title' => '設定',
+    'settings.lang_note' => '最初は、この端末の言語の設定に合わせて表示します。ここで選ぶと、この端末では選んだ言語のままになります。',
+    'settings.logout_note' => 'ログアウトすると、次に開くときに合言葉が要ります。',
     'settings.pass_title' => 'ログインの合言葉',
     'settings.pass_lead' => 'このアプリに入るときの合言葉は次のとおりです。',
     'settings.copy' => 'コピー',

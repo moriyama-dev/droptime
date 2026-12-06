@@ -20,9 +20,10 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
 $isParent = Auth::isParent();
 
 /*
- * 上部バーの行き来のリンク。管理画面にいるときはユーザー画面へ、それ以外は管理画面へ。
- * 管理画面の入口（/admin/login）は、管理の合言葉を通っていれば管理画面へそのまま送る。
- * どちらもクラブの合言葉を通ったあとでしか開けないので、未ログインでは出さない。
+ * 上部バーは 1 段。保護者・選手の画面ではアプリ名だけを出す（成績の見える量を増やすため）。
+ * 言語の切り替えとログアウトは「設定」の中にあり、管理画面への入口は「設定」のいちばん下と
+ * スケジュールの下にある。管理画面にいるときだけ、ユーザー画面へ戻るリンクを出す。
+ * ログインの前は「設定」に入れないので、言語の切り替えをここに出す。
  */
 $inAdmin = $currentPath === '/admin' || str_starts_with($currentPath, '/admin/');
 
@@ -72,23 +73,11 @@ $languages = ['en' => 'EN', 'ja' => '日本語', 'yue' => '廣東話'];
 <body<?= $isParent ? ' class="has-tabbar"' : '' ?>>
 <a class="skip" href="#main"><?= $t('nav.skip') ?></a>
 <header class="topbar">
-    <div class="topbar__start">
-        <a class="topbar__name" href="<?= $e($homeUrl) ?>"><?= $e($appName) ?></a>
-        <?php if ($isParent) : ?>
-            <?php if ($inAdmin) : ?>
-                <a class="topbar__switch" href="<?= $e($basePath) ?>/"><?= $t('nav.to_parent') ?></a>
-            <?php else : ?>
-                <a class="topbar__switch" href="<?= $e($basePath) ?>/admin/login"><?= $t('nav.to_admin') ?></a>
-            <?php endif; ?>
-        <?php endif; ?>
-    </div>
-    <div class="topbar__end">
-        <?php if ($isParent) : ?>
-            <form class="topbar__logout" method="post" action="<?= $e($basePath) ?>/logout">
-                <?= DropTime\Http\Csrf::field() ?>
-                <button type="submit" class="topbar__switch"><?= $t('common.logout') ?></button>
-            </form>
-        <?php endif; ?>
+    <a class="topbar__name" href="<?= $e($homeUrl) ?>"><?= $e($appName) ?></a>
+    <?php if ($isParent && $inAdmin) : ?>
+        <a class="topbar__switch" href="<?= $e($basePath) ?>/"><?= $t('nav.to_parent') ?></a>
+    <?php elseif (!$isParent) : ?>
+        <?php // ログインの前は「設定」に入れないので、言語の切り替えをここに出す。 ?>
         <nav class="langswitch" aria-label="<?= $t('nav.language') ?>">
             <?php foreach ($languages as $code => $label) : ?>
                 <?php if (Lang::current() === $code) : ?>
@@ -98,7 +87,7 @@ $languages = ['en' => 'EN', 'ja' => '日本語', 'yue' => '廣東話'];
                 <?php endif; ?>
             <?php endforeach; ?>
         </nav>
-    </div>
+    <?php endif; ?>
 </header>
 <main id="main" class="main">
 <?= $content ?>

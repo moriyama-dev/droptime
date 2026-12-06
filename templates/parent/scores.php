@@ -10,7 +10,7 @@ use DropTime\Support\View;
 /** @var list<array<string, mixed>> $switcher */
 /** @var array<string, mixed> $highlights */
 /** @var array<string, mixed>|null $latest */
-/** @var array{drops: list<array<string, mixed>>, charts: list<array<string, mixed>>, singles: list<array<string, mixed>>} $history */
+/** @var array{drops: list<array<string, mixed>>, charts: list<array{shape: array<string, mixed>, open: bool, spark: string, svg: string}>, singles: list<array<string, mixed>>} $history */
 /** @var list<array<string, mixed>> $ranking */
 /** @var int $clubPeers */
 /** @var array{younger: int, older: int} $ageRange */
@@ -111,45 +111,51 @@ $rangeUrl = static function (array $age, array $club) use ($view, $swimmer): str
             </div>
         <?php endif; ?>
 
+        <?php // 種目は 1 行ずつに畳んで並べる（<details>。JavaScript なしで開閉する）。開くと折れ線が引かれる。 ?>
         <?php foreach ($history['charts'] as $item) : ?>
             <?php $shape = $item['shape']; ?>
-            <article class="shape rise">
-                <div class="section-head">
+            <details class="shape rise"<?= $item['open'] ? ' open' : '' ?>>
+                <summary class="shape__summary">
                     <h3 class="shape__title"><?= $e($shape['label']) ?></h3>
                     <span class="pb-chip">
                         <span class="pb-chip__label"><?= $t('prog.best') ?></span>
                         <span class="time pb-chip__time"><?= $e(SwimTime::format((int) $shape['best']['time_cs'])) ?></span>
                     </span>
+                    <span class="shape__chev" aria-hidden="true"></span>
+                    <span class="shape__trend">
+                        <?= $item['spark'] ?>
+                        <?php if ($shape['total_drop_cs'] > 0) : ?>
+                            <span class="shape__drop time"><?= $t('prog.total_drop', SwimTime::formatDelta(-(int) $shape['total_drop_cs'])) ?></span>
+                        <?php endif; ?>
+                    </span>
+                </summary>
+
+                <div class="shape__body">
+                    <div class="chart-frame"><?= $item['svg'] ?></div>
+
+                    <ul class="swim-log">
+                        <?php foreach (array_reverse($shape['swims']) as $swim) : ?>
+                            <li class="swim-log__row<?= $swim['is_pb'] ? ' swim-log__row--pb' : '' ?>">
+                                <span class="swim-log__date time"><?= $e($swim['date']) ?></span>
+                                <span class="swim-log__meet"><?= $e($swim['meet_name']) ?></span>
+                                <span class="swim-log__end">
+                                    <span class="swim-log__time time"><?= $e(SwimTime::format((int) $swim['time_cs'])) ?></span>
+                                    <?php if ($swim['delta_cs'] !== null) : ?>
+                                        <span class="swim-log__delta time <?= $swim['delta_cs'] < 0 ? 'swim-log__delta--drop' : 'swim-log__delta--add' ?>">
+                                            <?= $e(SwimTime::formatDelta((int) $swim['delta_cs'])) ?>
+                                        </span>
+                                    <?php else : ?>
+                                        <span class="swim-log__delta time"><?= $t('prog.first') ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($swim['is_pb']) : ?>
+                                        <span class="swim-log__pb" title="<?= $t('prog.pb') ?>">PB</span>
+                                    <?php endif; ?>
+                                </span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
                 </div>
-
-                <?php if ($shape['total_drop_cs'] > 0) : ?>
-                    <p class="shape__drop time"><?= $t('prog.total_drop', SwimTime::formatDelta(-(int) $shape['total_drop_cs'])) ?></p>
-                <?php endif; ?>
-
-                <div class="chart-frame"><?= $item['svg'] ?></div>
-
-                <ul class="swim-log">
-                    <?php foreach (array_reverse($shape['swims']) as $swim) : ?>
-                        <li class="swim-log__row<?= $swim['is_pb'] ? ' swim-log__row--pb' : '' ?>">
-                            <span class="swim-log__date time"><?= $e($swim['date']) ?></span>
-                            <span class="swim-log__meet"><?= $e($swim['meet_name']) ?></span>
-                            <span class="swim-log__end">
-                                <span class="swim-log__time time"><?= $e(SwimTime::format((int) $swim['time_cs'])) ?></span>
-                                <?php if ($swim['delta_cs'] !== null) : ?>
-                                    <span class="swim-log__delta time <?= $swim['delta_cs'] < 0 ? 'swim-log__delta--drop' : 'swim-log__delta--add' ?>">
-                                        <?= $e(SwimTime::formatDelta((int) $swim['delta_cs'])) ?>
-                                    </span>
-                                <?php else : ?>
-                                    <span class="swim-log__delta time"><?= $t('prog.first') ?></span>
-                                <?php endif; ?>
-                                <?php if ($swim['is_pb']) : ?>
-                                    <span class="swim-log__pb" title="<?= $t('prog.pb') ?>">PB</span>
-                                <?php endif; ?>
-                            </span>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </article>
+            </details>
         <?php endforeach; ?>
 
         <?php if ($history['singles'] !== []) : ?>

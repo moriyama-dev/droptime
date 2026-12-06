@@ -62,6 +62,38 @@ final class Progression
     }
 
     /**
+     * 成績タブの ② の並び。最近泳いだ種目ほど上に置き、いちばん新しい大会で
+     * 泳いだ種目を上から $openLimit 個まで「最初から開いておく」印（open）を付ける。
+     *
+     * ② は種目を 1 行ずつに畳んで並べる。全部開くと画面が長くなりすぎて、下の順位まで
+     * 届かない。そこで、見たいはずの「このあいだ泳いだ種目」だけを開いておく。
+     * 同じ日なら、初回から縮めた幅の大きい種目が上。
+     *
+     * @param list<array<string, mixed>> $shapes build() の戻り値（2 回以上泳いだ種目）
+     * @return list<array<string, mixed>> 各要素に 'open' (bool) を足したもの
+     */
+    public static function recentFirst(array $shapes, int $openLimit = 3): array
+    {
+        $shapes = array_values(array_filter($shapes, static fn (array $shape): bool => $shape['swims'] !== []));
+
+        $last = static fn (array $shape): array => $shape['swims'][count($shape['swims']) - 1];
+
+        usort($shapes, static fn (array $a, array $b): int =>
+            [$last($b)['date'], $b['total_drop_cs']] <=> [$last($a)['date'], $a['total_drop_cs']]);
+
+        $latestMeet = $shapes === [] ? null : $last($shapes[0])['meet_id'];
+        $opened = 0;
+
+        foreach ($shapes as $i => $shape) {
+            $open = $opened < $openLimit && $last($shape)['meet_id'] === $latestMeet;
+            $shapes[$i]['open'] = $open;
+            $opened += $open ? 1 : 0;
+        }
+
+        return $shapes;
+    }
+
+    /**
      * 大会日 → プログラム順に並べ直す。予選と決勝が同日に並ぶため、
      * 日付だけでなく種目の並び順まで見る。
      *
