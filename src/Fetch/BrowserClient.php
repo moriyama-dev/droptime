@@ -18,6 +18,8 @@ final class BrowserClient implements PageClient
 {
     private int $requests = 0;
     private float $lastRequestAt = 0.0;
+    /** @var array{url: string, at: float, page: array{status: int, body: string, last_modified: ?string}}|null */
+    private ?array $recent = null;
 
     public function __construct(
         private readonly HeadlessBrowser $browser,
@@ -43,6 +45,12 @@ final class BrowserClient implements PageClient
 
     public function get(string $url): array
     {
+        // ブラウザでは更新日時だけを取れないので、lastModified も本文ごと読む。続けて同じページを読むときは
+        // 読み直さない（大会中の見張り（LiveProgress）が更新日時 → 本文の順に読むため。相手の負担を増やさない）。
+        if ($this->recent !== null && $this->recent['url'] === $url && microtime(true) - $this->recent['at'] < 60) {
+            return $this->recent['page'];
+        }
+
         $wait = $this->lastRequestAt + $this->delayMs / 1000 - microtime(true);
 
         if ($wait > 0) {
@@ -52,6 +60,7 @@ final class BrowserClient implements PageClient
         $page = $this->browser->readPage($url);
         $this->lastRequestAt = microtime(true);
         $this->requests++;
+        $this->recent = ['url' => $url, 'at' => $this->lastRequestAt, 'page' => $page];
 
         return $page;
     }

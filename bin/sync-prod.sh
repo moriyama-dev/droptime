@@ -62,7 +62,7 @@ php bin/transfer-data.php export "$TMP/data.json.gz" > /dev/null
 HASH="$(php -d memory_limit=1024M -r '
   $d = json_decode(gzdecode(file_get_contents($argv[1])), true);
   $ledger = is_file($argv[2]) ? hash_file("sha256", $argv[2]) : "";
-  echo hash("sha256", json_encode($d["tables"]) . $ledger);
+  echo hash("sha256", json_encode([$d["tables"], $d["upsert"] ?? []]) . $ledger);
 ' "$TMP/data.json.gz" var/evidence/ledger.jsonl)"
 
 if [ "${1:-}" != "--force" ] && [ -f "$STATE/last.sha256" ] && [ "$(cat "$STATE/last.sha256")" = "$HASH" ]; then

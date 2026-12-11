@@ -22,6 +22,13 @@ final class DataTables
         'swimmer_merges', 'swimmer_merge_candidates',
     ];
 
+    /**
+     * 常時起動 VM で作り、同期のときに本番へ「足す」表（入れ替えない・消さない。同じ行だけ新しい値にする）。
+     * 主催クラブの速報から測った種目の所要時間（bin/live-progress.php --host-live）。速報サイトの大会の分は
+     * 本番が自分で測るので、運ぶのは速報サイト以外の大会の行だけ（bin/transfer-data.php）。
+     */
+    public const WORKER_ADDITIVE = ['event_timings'];
+
     /** 利用者のデータ。マイグレーションでも同期でも消さない。 */
     public const USER_DATA = [
         'auth_sessions', 'profiles', 'profile_devices', 'favorites', 'push_subscriptions',

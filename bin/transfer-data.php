@@ -45,11 +45,24 @@ $db = Database::instance();
 $pdo = $db->pdo();
 
 if ($command === 'export') {
-    $data = ['format' => 'droptime-transfer/1', 'exported_at' => gmdate('c'), 'tables' => []];
+    $data = ['format' => 'droptime-transfer/1', 'exported_at' => gmdate('c'), 'tables' => [], 'upsert' => []];
 
     foreach (TABLES as $table) {
         $data['tables'][$table] = $pdo->query("SELECT * FROM `{$table}` ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
         printf("%-26s %6d 行\n", $table, count($data['tables'][$table]));
+    }
+
+    // 主催クラブの速報から測った所要時間。速報サイトの大会の分は本番が自分で測っているので運ばない。
+    $portal = Config::instance()->string('fetch.portal_url', 'https://results.swimmeets.ca/');
+
+    foreach (DataTables::WORKER_ADDITIVE as $table) {
+        $statement = $pdo->prepare(
+            "SELECT t.* FROM `{$table}` t JOIN meets m ON m.id = t.meet_id"
+            . ' WHERE COALESCE(m.source_file, \'\') NOT LIKE ? ORDER BY t.meet_id, t.event_number, t.round'
+        );
+        $statement->execute([$portal . '%']);
+        $data['upsert'][$table] = $statement->fetchAll(PDO::FETCH_ASSOC);
+        printf("%-26s %6d 行（本番へ足す）\n", $table, count($data['upsert'][$table]));
     }
 
     file_put_contents($path, gzencode(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 9));
@@ -111,6 +124,23 @@ try {
         }
 
         printf("%-26s %6d 行\n", $table, count($rows));
+    }
+
+    // 常時起動 VM で測った所要時間を足す。本番の行は消さず、同じ種目の行だけ新しい値にする。
+    foreach (DataTables::WORKER_ADDITIVE as $table) {
+        $rows = $data['upsert'][$table] ?? [];
+
+        foreach ($rows as $row) {
+            $columns = array_keys($row);
+            $statement = $pdo->prepare(
+                "INSERT INTO `{$table}` (" . implode(', ', array_map(static fn (string $c): string => "`{$c}`", $columns)) . ')'
+                . ' VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')'
+                . ' ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn (string $c): string => "`{$c}` = VALUES(`{$c}`)", $columns))
+            );
+            $statement->execute(array_values($row));
+        }
+
+        printf("%-26s %6d 行（足した）\n", $table, count($rows));
     }
 
     // 指す選手が無くなったお気に入りは、統合の記録や名前で付け替える（src/Matching/FavoriteRehome.php）。

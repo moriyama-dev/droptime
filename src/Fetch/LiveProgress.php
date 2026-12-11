@@ -23,6 +23,10 @@ use Throwable;
  * 本番サーバーの cron が数分おきに bin/live-progress.php から動かす。
  *
  * 見るのは「今日が会期中」で「誰かのお気に入りの選手が出ている」速報サイトの大会だけ。
+ *
+ * 主催クラブが自分の置き場に出す速報（ブラウザでしか開けないもの）は、常時起動 VM がヘッドレス Chrome で
+ * 同じように見る（bin/live-progress.php --host-live）。そこでは所要時間の実測（event_timings）を蓄えるだけで、
+ * お気に入りの選手の結果は集めない。実測は同期で本番へ足す（bin/transfer-data.php の upsert）。
  * 終わった時刻は、結果のページの右上の印字（"11/14/2026 - 2:08 PM" / "2026-11-01 - 12:02 PM"）。
  * 同じ種目を何度見ても、いちばん早い時刻を残す（後から再掲載されても動かさない）。
  *
@@ -40,7 +44,7 @@ final class LiveProgress
 
     public function __construct(
         private readonly Database $db,
-        private readonly PortalClient $client,
+        private readonly PageClient $client,
         private readonly int $lanes = 8,
     ) {
     }
@@ -50,9 +54,14 @@ final class LiveProgress
      *
      * @return list<array{id: int, name: string, source_file: string}>
      */
-    public function meetsToWatch(string $todayIso): array
+    public function meetsToWatch(string $todayIso, bool $favoritesOnly = true): array
     {
         $base = $this->client->baseUrl();
+        // 実測だけを蓄えるとき（常時起動 VM）は、お気に入りの選手が出ているかを問わない。
+        $favorites = $favoritesOnly
+            ? ' AND EXISTS (SELECT 1 FROM events e JOIN entries en ON en.event_id = e.id'
+                . '   JOIN favorites f ON f.swimmer_id = en.swimmer_id WHERE e.meet_id = m.id)'
+            : '';
 
         return array_map(
             static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'source_file' => (string) $row['source_file']],
@@ -60,8 +69,7 @@ final class LiveProgress
                 'SELECT m.id, m.name, m.source_file FROM meets m'
                 . ' WHERE m.start_date <= :today AND COALESCE(m.end_date, m.start_date) >= :today2'
                 . ' AND m.source_file LIKE :base'
-                . ' AND EXISTS (SELECT 1 FROM events e JOIN entries en ON en.event_id = e.id'
-                . '   JOIN favorites f ON f.swimmer_id = en.swimmer_id WHERE e.meet_id = m.id)'
+                . $favorites
                 . ' ORDER BY m.id',
                 ['today' => $todayIso, 'today2' => $todayIso, 'base' => $base . '%']
             )
@@ -72,9 +80,10 @@ final class LiveProgress
      * 1 大会ぶん確かめる。
      *
      * @param array{id: int, name: string, source_file: string} $meet
+     * @param bool $collectResults お気に入りの選手の結果を集めるか（本番だけ）
      * @return array{event: ?string, round: ?string, finished_at: ?string, note: string, results?: int, stamped?: int, timings?: int}
      */
-    public function check(array $meet): array
+    public function check(array $meet, bool $collectResults = true): array
     {
         $folder = rtrim($meet['source_file'], '/') . '/';
         $index = $this->client->get($folder . 'evtindex.htm');
@@ -113,7 +122,7 @@ final class LiveProgress
             // 次の回でやり直す。
         }
 
-        $results = $this->collectResults($meet['id'], $folder, $index['body']);
+        $results = $collectResults ? $this->collectResults($meet['id'], $folder, $index['body']) : 0;
 
         return $parsed + ['note' => '記録しました', 'results' => $results, 'stamped' => $stamped, 'timings' => $timings];
     }

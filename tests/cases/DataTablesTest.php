@@ -28,6 +28,13 @@ return [
     '同期で入れ替える表に、利用者のデータが入っていない' => static function (): void {
         Assert::same([], array_values(array_intersect(DataTables::MEET_DATA, DataTables::USER_DATA)));
     },
+    '常時起動 VM から足す表は、入れ替える表とも利用者のデータとも別' => static function (): void {
+        Assert::same([], array_values(array_intersect(DataTables::WORKER_ADDITIVE, DataTables::MEET_DATA)));
+        Assert::same([], array_values(array_intersect(DataTables::WORKER_ADDITIVE, DataTables::USER_DATA)));
+        // 足す表は消さない（入れ替えの DELETE は MEET_DATA だけ）。
+        $script = (string) file_get_contents(APP_ROOT . '/bin/transfer-data.php');
+        Assert::true(str_contains($script, 'ON DUPLICATE KEY UPDATE'));
+    },
     '同期の取り込みは DataTables の大会データだけを使う' => static function (): void {
         $script = (string) file_get_contents(APP_ROOT . '/bin/transfer-data.php');
         Assert::true(str_contains($script, 'const TABLES = DataTables::MEET_DATA;'));
