@@ -64,6 +64,30 @@ return [
         Assert::null($dq['place']);
         Assert::same(['2:30.00', 'DQ'], $dq['tail']);
     },
+    '名が先でコンマの無い個人結果行（主催クラブの速報）' => static function (): void {
+        $r = HyTekLine::individualResult('  7 Zomudaz Dese          12 ZORC                37.24      35.90  ');
+        Assert::same(7, $r['place']);
+        Assert::same('Dese', $r['last'], '最後の語を姓として読む');
+        Assert::same('Zomudaz', $r['first']);
+        Assert::same(12, $r['age']);
+        Assert::same('ZORC', $r['team']);
+        Assert::same(['37.24', '35.90'], $r['tail']);
+        Assert::true($r['given_first']);
+
+        $three = HyTekLine::individualResult('  2 Lebep Gu Zolo         12 Stouffville         30.32      30.43  ');
+        Assert::same('Zolo', $three['last']);
+        Assert::same('Lebep Gu', $three['first']);
+        Assert::same('Stouffville', $three['team']);
+
+        $quote = HyTekLine::individualResult(" 21 'dumaz Vazoto          14 HAC-CA            1:05.00    1:04.44  ");
+        Assert::same("'dumaz", $quote['first']);
+
+        $noSeed = HyTekLine::individualResult('  1 Biti Zedoseme          12 CREST-CA                     1:12.26  ');
+        Assert::same(['1:12.26'], $noSeed['tail']);
+
+        Assert::false(HyTekLine::individualResult('  1 Dese, Zomudaz          10 NYAC                36.20      34.82  ')['given_first']);
+        Assert::null(HyTekLine::individualResult('  1 Zomudaz               12 ZORC                37.24      35.90  '), '1 語だけの名前は読まない');
+    },
     'パラ分類コードが融着した破損行は拾わない' => static function (): void {
         Assert::null(HyTekLine::individualResult(' 35 Kavtaradze _s9sb8sm9,  16 Flames/A,3,5,12,  3:46.59    3:52.27  '));
         Assert::null(HyTekLine::individualResult('  9 Cosgriffe_S10SB9SM10,  20 OAK/12,+'));

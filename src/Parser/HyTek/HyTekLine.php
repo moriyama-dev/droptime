@@ -189,11 +189,56 @@ final class HyTekLine
      * 個人の結果行:
      *   "  1 Dese, Zomudaz          10 NYAC                36.20      34.82   20"
      *   " -- Mulile, Sukol J        16 NYAC                   NT   X2:27.48"
+     * 名が先でコンマの無い行（主催クラブの速報。"  7 Zomudaz Dese  12 ZORC  37.24  35.90"）も読む。
+     * そのときは最後の語を姓とし、given_first を true にする（姓と名の境目は SwimmerMatcher が既存の選手で確かめる）。
      *
      * @return array{place: ?int, last: string, first: string, age: ?int,
-     *               team: string, tail: list<string>}|null
+     *               team: string, tail: list<string>, given_first: bool}|null
      */
     public static function individualResult(string $line): ?array
+    {
+        $row = self::individualResultLastFirst($line);
+
+        return $row ?? self::individualResultFirstLast($line);
+    }
+
+    /**
+     * @return array{place: ?int, last: string, first: string, age: ?int,
+     *               team: string, tail: list<string>, given_first: bool}|null
+     */
+    private static function individualResultFirstLast(string $line): ?array
+    {
+        // 名前は英字かアポストロフィで始まり、数字・コンマ・_ を含まない 2 語以上。語の間は空白 1 つ
+        // （固定幅の欄の区切りは空白 2 つ以上なので、名前と年齢の間で切れる）。
+        if (preg_match(
+            '/^\s{0,4}(?<place>\d{1,3}|-{1,3})\s+(?<name>[A-Za-z\'][A-Za-z\'.\-]*(?: [A-Za-z\'][A-Za-z\'.\-]*)+)\s+'
+            . '(?<age>\d{1,3})\s+(?<team>[^\s,]+(?:\s[^\s,]+)?)\s{2,}'
+            . '(?<tail>(?:NT|DQ|NS|SCR|DFS|[XxJj]{0,2}\d[\d:.]*)(?:\s+\S+)*)\s*$/',
+            $line,
+            $m
+        ) !== 1) {
+            return null;
+        }
+
+        $words = explode(' ', $m['name']);
+        $last = (string) array_pop($words);
+
+        return [
+            'place' => ctype_digit($m['place']) ? (int) $m['place'] : null,
+            'last' => $last,
+            'first' => implode(' ', $words),
+            'age' => (int) $m['age'],
+            'team' => $m['team'],
+            'tail' => preg_split('/\s+/', trim($m['tail'])) ?: [],
+            'given_first' => true,
+        ];
+    }
+
+    /**
+     * @return array{place: ?int, last: string, first: string, age: ?int,
+     *               team: string, tail: list<string>, given_first: bool}|null
+     */
+    private static function individualResultLastFirst(string $line): ?array
     {
         // last に _ を許さないのは、パラ分類コードが名前に融着した破損行
         // （"Sharma _s8, Amogh"）を誤って選手として登録しないため。
@@ -216,6 +261,7 @@ final class HyTekLine
             'age' => (int) $m['age'],
             'team' => $m['team'],
             'tail' => preg_split('/\s+/', trim($m['tail'])) ?: [],
+            'given_first' => false,
         ];
     }
 

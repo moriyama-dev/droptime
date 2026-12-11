@@ -91,4 +91,33 @@ return [
         Assert::false(str_contains(BarSvg::render(1.5, 'now', 0.5), 'bar__gain'), '前回のほうが短ければ区間は無い');
         Assert::true(str_contains(BarSvg::render(-1.0), 'width="2.0"'), '0 でも細く見せる');
     },
+    '名が先の名前は、姓と名の境目を変えて既存の選手に当てる' => static function () use ($withDb): void {
+        $withDb(static function (Database $db): void {
+            // 既存: 姓 "Van Zzfetchtest"・名 "Ann"（ほかの大会の「姓, 名」の書き方から登録された子）
+            $existing = new ParsedSwimmer('Van Zzfetchtest', 'Ann');
+
+            try {
+                $id = (new SwimmerMatcher($db))->resolve($existing, null);
+
+                // 速報の "Ann Van Zzfetchtest"。最後の語だけを姓とすると別人になってしまう。
+                $live = new ParsedSwimmer('Zzfetchtest', 'Ann Van', null, 12, 'F', null, null, true);
+                Assert::same($id, (new SwimmerMatcher($db))->resolve($live, null), '境目を変えた読み方で既存の子に当たる');
+
+                // どの読み方も当たらなければ、最後の語を姓として新しく登録する。
+                $other = new ParsedSwimmer('Zzfetchtest', 'Bea Lu', null, 12, 'F', null, null, true);
+                $newId = (new SwimmerMatcher($db))->resolve($other, null);
+                Assert::true($newId !== $id);
+                Assert::same('Zzfetchtest', (string) $db->selectValue('SELECT last_name FROM swimmers WHERE id = :id', ['id' => $newId]));
+            } finally {
+                $db->execute("DELETE FROM swimmers WHERE normalized_key = :key", ['key' => $existing->normalizedKey()]);
+            }
+        });
+    },
+    '名が先の名前の読み方の候補' => static function (): void {
+        $splits = (new ParsedSwimmer('C', 'A B', null, null, null, null, null, true))->nameSplits();
+        Assert::same(2, count($splits));
+        Assert::same(['C', 'A B'], [$splits[0]->lastName, $splits[0]->firstName]);
+        Assert::same(['B C', 'A'], [$splits[1]->lastName, $splits[1]->firstName]);
+        Assert::same(1, count((new ParsedSwimmer('C', 'A B'))->nameSplits()), '「姓, 名」の名前は読み方を変えない');
+    },
 ];

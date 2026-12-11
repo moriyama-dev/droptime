@@ -415,6 +415,7 @@ final class HyTekResultsParser implements ParserInterface
             $event->gender === 'X' ? null : $event->gender,
             $row['team'],
             null,
+            $row['given_first'],
         );
 
         if ($parsed['seed'] !== null) {
@@ -470,6 +471,7 @@ final class HyTekResultsParser implements ParserInterface
                 $event->gender === 'X' ? null : $event->gender,
                 $row['team'],
                 null,
+                $row['given_first'],
             ),
             null,
             null,

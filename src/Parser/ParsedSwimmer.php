@@ -20,7 +20,40 @@ final class ParsedSwimmer
         public readonly ?string $gender = null,
         public readonly ?string $teamCode = null,
         public readonly ?string $teamName = null,
+        /** 名が先でコンマの無い名前（"Zomudaz Van Dese"）から、最後の語を姓として読んだ。姓と名の境目は推測。 */
+        public readonly bool $givenNameFirst = false,
     ) {
+    }
+
+    /**
+     * 名が先の名前で、姓と名の境目を変えた読み方の候補（今の読み方を先頭に）。
+     * "A B C" なら 姓 C・名 A B → 姓 B C・名 A の順。名が先でなければ自分だけ。
+     *
+     * @return list<self>
+     */
+    public function nameSplits(): array
+    {
+        if (!$this->givenNameFirst) {
+            return [$this];
+        }
+
+        $words = explode(' ', Str::collapseSpaces($this->firstName . ' ' . $this->lastName));
+        $splits = [$this];
+
+        for ($lastWords = 2; $lastWords < count($words); $lastWords++) {
+            $splits[] = new self(
+                implode(' ', array_slice($words, -$lastWords)),
+                implode(' ', array_slice($words, 0, count($words) - $lastWords)),
+                $this->birthYear,
+                $this->age,
+                $this->gender,
+                $this->teamCode,
+                $this->teamName,
+                true,
+            );
+        }
+
+        return $splits;
     }
 
     public function fullName(): string

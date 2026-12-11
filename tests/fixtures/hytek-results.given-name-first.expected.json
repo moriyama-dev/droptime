@@ -1,0 +1,241 @@
+{
+    "parser": "hytek-results",
+    "meet": {
+        "name": "Zorc Winter Meet Dec 11 -13, 2026",
+        "host": "Zorc Aquatic Centre",
+        "start_date": "2026-12-11",
+        "end_date": "2026-12-13",
+        "course": "SCM",
+        "venue": null
+    },
+    "counts": {
+        "events": 2,
+        "entries": 3,
+        "results": 5,
+        "splits": 4,
+        "swimmers": 5,
+        "unrecognized": 0,
+        "warnings": 0
+    },
+    "events": [
+        {
+            "number": "1",
+            "round": "timed",
+            "gender": "F",
+            "age_group": "12 Year Olds",
+            "distance": 100,
+            "stroke": "IM",
+            "course": "SCM",
+            "is_relay": false,
+            "scheduled_time": null,
+            "sort_order": 15,
+            "entries": [],
+            "results": [
+                {
+                    "place": 1,
+                    "final_time_cs": 7226,
+                    "status": "OK",
+                    "dq_reason": null,
+                    "points": null,
+                    "heat": null,
+                    "lane": null,
+                    "team_code": "ZORC",
+                    "relay_letter": null,
+                    "swimmer": {
+                        "last_name": "Gazotodoku",
+                        "first_name": "Buze",
+                        "birth_year": null,
+                        "age": 12,
+                        "gender": "F",
+                        "team_code": "ZORC",
+                        "team_name": null,
+                        "normalized_key": "gazotodoku buze"
+                    },
+                    "splits": [
+                        {
+                            "distance": 50,
+                            "cumulative_time_cs": 3479
+                        },
+                        {
+                            "distance": 100,
+                            "cumulative_time_cs": 7226
+                        }
+                    ]
+                },
+                {
+                    "place": 2,
+                    "final_time_cs": 7267,
+                    "status": "OK",
+                    "dq_reason": null,
+                    "points": null,
+                    "heat": null,
+                    "lane": null,
+                    "team_code": "NYAC",
+                    "relay_letter": null,
+                    "swimmer": {
+                        "last_name": "Dosemebit",
+                        "first_name": "Kusa",
+                        "birth_year": null,
+                        "age": 12,
+                        "gender": "F",
+                        "team_code": "NYAC",
+                        "team_name": null,
+                        "normalized_key": "dosemebit kusa"
+                    },
+                    "splits": [
+                        {
+                            "distance": 50,
+                            "cumulative_time_cs": 3276
+                        },
+                        {
+                            "distance": 100,
+                            "cumulative_time_cs": 7267
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "number": "4",
+            "round": "timed",
+            "gender": "M",
+            "age_group": "12 Year Olds",
+            "distance": 50,
+            "stroke": "FL",
+            "course": "SCM",
+            "is_relay": false,
+            "scheduled_time": null,
+            "sort_order": 45,
+            "entries": [
+                {
+                    "heat": null,
+                    "lane": null,
+                    "seed_time_cs": 3032,
+                    "seed_is_ntime": false,
+                    "team_code": "Stouffville",
+                    "relay_letter": null,
+                    "heat_starts_at": null,
+                    "swimmer": {
+                        "last_name": "Dese",
+                        "first_name": "Zomudaz Van",
+                        "birth_year": null,
+                        "age": 12,
+                        "gender": "M",
+                        "team_code": "Stouffville",
+                        "team_name": null,
+                        "normalized_key": "dese zomudaz"
+                    }
+                },
+                {
+                    "heat": null,
+                    "lane": null,
+                    "seed_time_cs": 3456,
+                    "seed_is_ntime": false,
+                    "team_code": "ZORC",
+                    "relay_letter": null,
+                    "heat_starts_at": null,
+                    "swimmer": {
+                        "last_name": "Vazoto",
+                        "first_name": "'dumaz",
+                        "birth_year": null,
+                        "age": 12,
+                        "gender": "M",
+                        "team_code": "ZORC",
+                        "team_name": null,
+                        "normalized_key": "vazoto dumaz"
+                    }
+                },
+                {
+                    "heat": null,
+                    "lane": null,
+                    "seed_time_cs": 3469,
+                    "seed_is_ntime": false,
+                    "team_code": "NYAC",
+                    "relay_letter": null,
+                    "heat_starts_at": null,
+                    "swimmer": {
+                        "last_name": "Zolo",
+                        "first_name": "Lebep",
+                        "birth_year": null,
+                        "age": 12,
+                        "gender": "M",
+                        "team_code": "NYAC",
+                        "team_name": null,
+                        "normalized_key": "zolo lebep"
+                    }
+                }
+            ],
+            "results": [
+                {
+                    "place": 1,
+                    "final_time_cs": 3043,
+                    "status": "OK",
+                    "dq_reason": null,
+                    "points": null,
+                    "heat": null,
+                    "lane": null,
+                    "team_code": "Stouffville",
+                    "relay_letter": null,
+                    "swimmer": {
+                        "last_name": "Dese",
+                        "first_name": "Zomudaz Van",
+                        "birth_year": null,
+                        "age": 12,
+                        "gender": "M",
+                        "team_code": "Stouffville",
+                        "team_name": null,
+                        "normalized_key": "dese zomudaz"
+                    },
+                    "splits": []
+                },
+                {
+                    "place": 2,
+                    "final_time_cs": 3385,
+                    "status": "OK",
+                    "dq_reason": null,
+                    "points": null,
+                    "heat": null,
+                    "lane": null,
+                    "team_code": "ZORC",
+                    "relay_letter": null,
+                    "swimmer": {
+                        "last_name": "Vazoto",
+                        "first_name": "'dumaz",
+                        "birth_year": null,
+                        "age": 12,
+                        "gender": "M",
+                        "team_code": "ZORC",
+                        "team_name": null,
+                        "normalized_key": "vazoto dumaz"
+                    },
+                    "splits": []
+                },
+                {
+                    "place": null,
+                    "final_time_cs": null,
+                    "status": "DQ",
+                    "dq_reason": null,
+                    "points": null,
+                    "heat": null,
+                    "lane": null,
+                    "team_code": "NYAC",
+                    "relay_letter": null,
+                    "swimmer": {
+                        "last_name": "Zolo",
+                        "first_name": "Lebep",
+                        "birth_year": null,
+                        "age": 12,
+                        "gender": "M",
+                        "team_code": "NYAC",
+                        "team_name": null,
+                        "normalized_key": "zolo lebep"
+                    },
+                    "splits": []
+                }
+            ]
+        }
+    ],
+    "unrecognized": [],
+    "unrecognized_overflow": 0,
+    "warnings": []
+}

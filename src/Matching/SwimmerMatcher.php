@@ -75,6 +75,7 @@ final class SwimmerMatcher
      */
     public function resolve(ParsedSwimmer $swimmer, ?int $teamId): int
     {
+        $swimmer = $this->chooseNameSplit($swimmer, $teamId);
         $key = $swimmer->normalizedKey();
         $cacheKey = $key . '|' . ($swimmer->birthYear ?? '?') . '|' . ($teamId ?? '?');
 
@@ -109,6 +110,39 @@ final class SwimmerMatcher
         }
 
         return $this->resolved[$cacheKey] = $id;
+    }
+
+    /**
+     * 名が先の名前（"Zomudaz Van Dese"）は、姓と名の境目が分からない。
+     * 境目を変えた読み方のうち、この大会の前回の判定か既存の選手に当たるものを使う。
+     * どれも当たらなければ最初の読み方（最後の語が姓）のまま。
+     */
+    private function chooseNameSplit(ParsedSwimmer $swimmer, ?int $teamId): ParsedSwimmer
+    {
+        $splits = $swimmer->nameSplits();
+
+        if (count($splits) === 1) {
+            return $swimmer;
+        }
+
+        foreach ($splits as $split) {
+            if (isset($this->previous[$split->normalizedKey() . '|' . ($teamId ?? '?')])) {
+                return $split;
+            }
+        }
+
+        foreach ($splits as $split) {
+            $found = $this->db->selectValue(
+                'SELECT COUNT(*) FROM swimmers WHERE normalized_key = :key',
+                ['key' => $split->normalizedKey()]
+            );
+
+            if ((int) $found > 0) {
+                return $split;
+            }
+        }
+
+        return $swimmer;
     }
 
     /**
