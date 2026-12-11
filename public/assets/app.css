@@ -4197,3 +4197,26 @@ body.has-tabbar {
     .settings-nav__link { padding: 0 10px; font-size: 0.88rem; }
     .settings-nav__link .settings-icon { display: none; }
 }
+
+/* アプリを開き直したときに前回の画面を出している間の印（public/assets/app.js の最後・public/sw.js）。 */
+
+.refresh-pill {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top));
+    left: 50%;
+    z-index: 30;
+    transform: translateX(-50%);
+    max-width: calc(100% - 32px);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--dt-surface-raised);
+    border: 1px solid var(--dt-accent);
+    color: var(--dt-text);
+    font-size: 0.85rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+}
+
+.refresh-pill--failed {
+    border-color: var(--dt-gold, #ffc94d);
+}

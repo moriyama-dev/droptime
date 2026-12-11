@@ -1265,3 +1265,132 @@
         start();
     }
 })();
+
+/*
+ * アプリを開き直したときに出した「前回の画面」を、最新の画面に差し替える（public/sw.js の 3）。
+ *
+ * Service Worker が前回の画面を出したときは、<html data-dt-from-cache="1"> になっている。
+ * そのときは上に「最新に更新しています…」を出し、裏で同じ画面を取り直す。中身が同じなら印を消すだけ、
+ * 変わっていれば読み込み直す（取り直した画面は Service Worker が取っておくので、すぐ出る）。
+ * ログインが切れていたら、そのままログイン画面へ移る。
+ *
+ * ログイン前の画面などでは <html data-dt-cache="clear"> になっていて、取っておいた画面を消す
+ * （ログアウトや「この端末のお気に入りを消す」のあとに、前の人の画面が出ないように）。
+ */
+(function () {
+    'use strict';
+
+    var PAGES = 'dt-launch-v1';
+    var root = document.documentElement;
+
+    if (!('caches' in window)) {
+        return;
+    }
+
+    if (root.getAttribute('data-dt-cache') === 'clear') {
+        caches.delete(PAGES).catch(function () {});
+
+        return;
+    }
+
+    if (root.getAttribute('data-dt-from-cache') !== '1' || !window.fetch) {
+        return;
+    }
+
+    var url = window.location.href.split('#')[0];
+    var bar = null;
+
+    // 毎回変わる値（CSP の nonce・CSRF のトークン）と印を除いて、中身が同じかを比べる。
+    function normalize(html) {
+        return html
+            .replace(/ data-dt-from-cache="1"/g, '')
+            .replace(/nonce="[^"]*"/g, '')
+            .replace(/value="[a-f0-9]{64}"/g, '')
+            .replace(/data-csrf="[^"]*"/g, '');
+    }
+
+    function showBar(text, failed) {
+        if (!document.body) {
+            return;
+        }
+
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.setAttribute('role', 'status');
+            document.body.appendChild(bar);
+        }
+
+        bar.className = 'refresh-pill' + (failed ? ' refresh-pill--failed' : '');
+        bar.textContent = text;
+    }
+
+    function hideBar() {
+        if (bar && bar.parentNode) {
+            bar.parentNode.removeChild(bar);
+        }
+
+        bar = null;
+    }
+
+    function reloadOnce() {
+        // 万一くり返さないよう、20 秒以内に 1 回だけ。
+        var key = 'dt-launch-reload';
+        var last = Number(window.sessionStorage.getItem(key) || 0);
+
+        if (Date.now() - last < 20000) {
+            hideBar();
+
+            return;
+        }
+
+        window.sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+    }
+
+    function refresh() {
+        showBar(root.getAttribute('data-text-refreshing') || '…', false);
+
+        var before = caches.open(PAGES).then(function (cache) {
+            return cache.match(url);
+        }).then(function (cached) {
+            return cached ? cached.text() : '';
+        }).catch(function () {
+            return '';
+        });
+
+        before.then(function (oldHtml) {
+            return fetch(url, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'X-DT-Refresh': '1' }
+            }).then(function (response) {
+                // ログインが切れた・選手がいなくなった等で別の画面へ送られた。
+                if (response.redirected) {
+                    window.location.replace(response.url);
+
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('status ' + response.status);
+                }
+
+                return response.text().then(function (newHtml) {
+                    if (oldHtml !== '' && normalize(oldHtml) === normalize(newHtml)) {
+                        hideBar();
+                    } else {
+                        reloadOnce();
+                    }
+                });
+            });
+        }).catch(function () {
+            showBar(root.getAttribute('data-text-refresh-failed') || '!', true);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', refresh);
+    } else {
+        refresh();
+    }
+})();

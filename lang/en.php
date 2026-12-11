@@ -596,4 +596,7 @@ return [
     'preview.end' => 'End & back to admin',
     'preview.no_admin' => 'You cannot open the admin screens while trying the user screens. Use “End & back to admin” at the top.',
     'preview.no_push' => 'Notification settings are hidden while trying the user screens (to protect this phone’s real notifications).',
+    // アプリを開き直したときに前回の画面を出している間の印。
+    'app.refreshing' => 'Updating to the latest…',
+    'app.refresh_failed' => 'Showing the last screen (could not update)',
 ];

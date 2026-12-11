@@ -6,6 +6,7 @@ namespace DropTime\Http\Controllers;
 
 use DropTime\Http\Controller;
 use DropTime\Http\Flash;
+use DropTime\Http\LaunchCache;
 use DropTime\Http\LoginThrottle;
 use DropTime\Http\ProfileSession;
 use DropTime\Http\Request;
@@ -210,6 +211,8 @@ final class FavoritesController extends Controller
     public function forget(Request $request): Response
     {
         ProfileSession::forget($this->favorites());
+        // 共用の端末で消したときに、開き直すと前の画面（選手の名前）が一瞬出ないようにする。
+        LaunchCache::requestClear();
         Flash::success(Lang::t('fl.fav_forgotten'));
 
         return $this->redirectToRoute('favorites');

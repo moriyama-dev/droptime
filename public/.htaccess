@@ -20,6 +20,10 @@ DirectoryIndex index.php
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
     Header always set Referrer-Policy "no-referrer"
+    # Service Worker は毎回新しいものを確かめる（前回の画面を出す仕組みを直したら、すぐ届くように）。
+    <Files "sw.js">
+        Header set Cache-Control "no-cache"
+    </Files>
 </IfModule>
 
 # 機微なファイルは Web から一切読ませない

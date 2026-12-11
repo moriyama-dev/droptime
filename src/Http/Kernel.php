@@ -127,6 +127,8 @@ final class Kernel
         $view->share('styleNonce', $this->styleNonce);
         $view->share('isAdmin', Auth::isAdmin());
         $view->share('previewMode', Preview::mode());
+        // この端末に取っておいた前回の画面を消させるか（ログイン前・試している間・お気に入りを消した直後）。
+        $view->share('launchCacheClear', !Auth::isParent() || Preview::active() || LaunchCache::pullClear());
         $view->share('basePath', $config->string('app.base_path', ''));
         $view->share('currentPath', $request->path);
         $view->share('currentQuery', array_diff_key($request->query, ['lang' => true]));
@@ -142,6 +144,11 @@ final class Kernel
 
         /** @var Response $response */
         $response = $controller->$action($request);
+
+        // アプリを開き直したときにすぐ出せるよう、取っておいてよい画面に印を付ける（public/sw.js）。
+        if (LaunchCache::allows($route->access, $request->method, $response->status(), Preview::active(), TestClock::now() !== null)) {
+            $response->withHeader(LaunchCache::HEADER, '1');
+        }
 
         return $response;
     }

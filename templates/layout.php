@@ -55,7 +55,8 @@ $adminUrl = [
 ];
 ?>
 <!doctype html>
-<html lang="<?= $e(Lang::htmlLang()) ?>" data-base="<?= $e($basePath) ?>">
+<html lang="<?= $e(Lang::htmlLang()) ?>" data-base="<?= $e($basePath) ?>"<?= ($launchCacheClear ?? true) ? ' data-dt-cache="clear"' : '' ?>
+    data-text-refreshing="<?= $t('app.refreshing') ?>" data-text-refresh-failed="<?= $t('app.refresh_failed') ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
