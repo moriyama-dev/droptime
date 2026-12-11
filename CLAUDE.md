@@ -78,6 +78,9 @@ git config core.hooksPath .githooks
 - 常時起動 VM の cron が動かすもの（Yoshi の確認は待たない・2026-10-26 Yoshi の指示）:
   - 毎時 5 分（トロント 7〜21 時・`# droptime-fetch`）`bin/fetch-latest.php`。速報サイト・主催クラブの大会ページ・
     主催クラブの速報（ヘッドレス Chrome）を確認して取り込み、出典の証拠も撮る。ログは `var/logs/fetch-cron.log`。
+  - 5 分ごと（トロント 7〜21 時・`# droptime-live-host`）`bin/live-progress.php --host-live`。主催クラブの速報
+    （ブラウザでしか開けない置き場）を大会中に見て、種目の所要時間の実測（event_timings）を蓄える。
+    実測は同期のときに本番へ「足す」（`DataTables::WORKER_ADDITIVE`・入れ替えない・消さない）。
   - 10 分ごと（`# droptime-sync-prod`）`bin/sync-prod.sh`。データが変わっていれば本番（DreamHost の MySQL）へ運ぶ。
     運ぶ前に本番の DB をバックアップする。ログは `var/logs/sync-prod.log`。
 - 開発用 VM の取得と同期の cron は止めてある（crontab に注記つきで残してある）。**開発用 VM から本番へ大会データを運ばない。**
