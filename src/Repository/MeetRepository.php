@@ -168,14 +168,16 @@ final class MeetRepository
      * 会場は実測の行ではなく大会から引く（あとから会場を登録・訂正しても効くように）。
      * 実測は多くても数百行なので、全部読んで会場のキーで選ぶ。
      *
-     * @return list<array{stroke: string, distance: int, is_relay: bool, actual_seconds: int, model_seconds: int}>
+     * series はその実測を取った大会のキー（同じ大会の実測を優先するため。MeasuredTimings::seriesKey）。
+     *
+     * @return list<array{stroke: string, distance: int, is_relay: bool, actual_seconds: int, model_seconds: int, series: string}>
      */
     public function timingsAt(string $venueKey): array
     {
         $rows = [];
 
         foreach ($this->db->select(
-            'SELECT t.stroke, t.distance, t.is_relay, t.actual_seconds, t.model_seconds, m.venue, m.host'
+            'SELECT t.stroke, t.distance, t.is_relay, t.actual_seconds, t.model_seconds, m.venue, m.host, m.name'
             . ' FROM event_timings t JOIN meets m ON m.id = t.meet_id'
         ) as $row) {
             if (MeasuredTimings::venueKey($row['venue'], $row['host']) !== $venueKey) {
@@ -188,6 +190,7 @@ final class MeetRepository
                 'is_relay' => (int) $row['is_relay'] === 1,
                 'actual_seconds' => (int) $row['actual_seconds'],
                 'model_seconds' => (int) $row['model_seconds'],
+                'series' => MeasuredTimings::seriesKey((string) $row['name']),
             ];
         }
 

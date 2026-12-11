@@ -13,6 +13,10 @@ use DateTimeZone;
  * 使い方の決まり（Yoshi の指示）:
  *   「過去に、この会場で、この種目・この距離は、これくらいかかった。今回も同じくらいだろう」。
  *   会場と、種目・距離の両方が合う実測があるときだけ使う。どちらかでも合わなければ使わない。
+ *   そのうえで「同じ会場の、同じ大会（毎年同じ名前で開かれる大会）」の実測を最優先にし、
+ *   足りなければ同じ会場のほかの大会の実測を使う（2026-12-11 Yoshi の OK）。同じ会場・同じ主催でも、
+ *   大会によってやり方（レーンの数・組の組み方など）が違い、進み方が 3 割ほど違ったため
+ *  （NYAC Cup は計算の 0.77 倍、Murray Drudge は 1.04 倍。どちらも同じプール・同じクラブの主催）。
  *
  * 人数と速さが違えば所要時間も違うので、実測の秒数をそのまま当てはめず、
  * 「計算式（エントリータイムからの見積もり）の何倍かかったか」を実測ごとに出し、その中央値を今回の計算式に掛ける。
@@ -50,6 +54,20 @@ final class MeasuredTimings
         }
 
         return preg_replace('/[^a-z0-9]+/', ' ', strtolower($name)) ?? null;
+    }
+
+    /**
+     * 大会のキー（毎年同じ名前で開かれる大会を同じものとみなす）。年・回数を除いて小文字にする。
+     * "2026 NYAC Cup" → "nyac cup"、"2025 Murray Drudge Invitational" → "murray drudge invitational"。
+     */
+    public static function seriesKey(string $meetName): string
+    {
+        $name = strtolower($meetName);
+        $name = (string) preg_replace('/\b(?:19|20)\d{2}(?:\s*[-\/]\s*\d{2,4})?\b/', ' ', $name);
+        $name = (string) preg_replace('/\b\d+(?:st|nd|rd|th)\b|\bannual\b/', ' ', $name);
+        $name = (string) preg_replace('/[^a-z0-9]+/', ' ', $name);
+
+        return trim((string) preg_replace('/\s+/', ' ', $name));
     }
 
     /** 種目・距離のキー。リレーは個人種目と分ける。 */
@@ -99,12 +117,38 @@ final class MeasuredTimings
 
     /**
      * 同じ会場の実測から、種目・距離ごとの「計算式の何倍かかるか」を出す。
+     * $series を渡すと、同じ大会（seriesKey が同じ）の実測で倍率が出せる種目はそちらを使い（series = true）、
+     * 出せない種目だけ同じ会場の実測全体を使う。
      *
-     * @param list<array{stroke: string, distance: int, is_relay: bool, actual_seconds: int, model_seconds: int}> $rows
-     *        同じ会場の実測だけを渡す
-     * @return array<string, array{factor: ?float, samples: int}> 種目・距離のキー → 倍率（回数が足りなければ null）と、使える実測の回数
+     * @param list<array{stroke: string, distance: int, is_relay: bool, actual_seconds: int, model_seconds: int, series?: string}> $rows
+     *        同じ会場の実測だけを渡す。series はその実測を取った大会のキー
+     * @return array<string, array{factor: ?float, samples: int, series: bool}> 種目・距離のキー → 倍率（回数が足りなければ null）・
+     *         使える実測の回数・同じ大会の実測から出したか
      */
-    public static function factors(array $rows): array
+    public static function factors(array $rows, ?string $series = null): array
+    {
+        $venue = self::venueFactors($rows);
+
+        if ($series === null || $series === '') {
+            return $venue;
+        }
+
+        $same = self::venueFactors(array_values(array_filter($rows, static fn (array $row): bool => ($row['series'] ?? null) === $series)));
+
+        foreach ($same as $key => $factor) {
+            if ($factor['factor'] !== null) {
+                $venue[$key] = ['factor' => $factor['factor'], 'samples' => $factor['samples'], 'series' => true];
+            }
+        }
+
+        return $venue;
+    }
+
+    /**
+     * @param list<array{stroke: string, distance: int, is_relay: bool, actual_seconds: int, model_seconds: int}> $rows
+     * @return array<string, array{factor: ?float, samples: int, series: bool}>
+     */
+    private static function venueFactors(array $rows): array
     {
         $ratios = [];
 
@@ -128,7 +172,7 @@ final class MeasuredTimings
             $middle = intdiv($count, 2);
             $median = $count % 2 === 1 ? $values[$middle] : ($values[$middle - 1] + $values[$middle]) / 2;
 
-            $factors[$key] = ['factor' => $count >= self::MIN_SAMPLES ? $median : null, 'samples' => $count];
+            $factors[$key] = ['factor' => $count >= self::MIN_SAMPLES ? $median : null, 'samples' => $count, 'series' => false];
         }
 
         return $factors;

@@ -156,6 +156,7 @@ final class LiveSchedule
                     'session_done' => $lastDone + 1,
                     'corrected' => $corrected,
                     'measured' => $event['measured'] ?? 0,
+                    'measured_series' => $event['measured_series'] ?? false,
                 ];
             }
 
@@ -248,6 +249,7 @@ final class LiveSchedule
                     'heats' => max($event['heat_count'], (int) ceil($swimmers / $lanes)),
                     'duration' => (int) round(self::modelSeconds($event, $lanes) * ($factor['factor'] ?? 1.0)),
                     'measured' => ($factor['factor'] ?? null) === null ? 0 : $factor['samples'],
+                    'measured_series' => ($factor['factor'] ?? null) !== null && ($factor['series'] ?? false),
                     'done' => $event['result_count'] > 0,
                     'finished_at' => $finished[$key] ?? null,
                 ];

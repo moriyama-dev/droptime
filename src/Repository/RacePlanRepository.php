@@ -31,7 +31,8 @@ final class RacePlanRepository
      * 各エントリーに足すもの:
      *   schedule  ?array{time: string, estimated: bool}
      *   live      ?array{start, status, events_before, session_done, corrected, measured, date, time, minutes, is_today, venue_known}
-     *             measured は、この種目の所要時間のもとにした「同じ会場・同じ種目・同じ距離」の実測の回数（0 なら計算式だけ）
+     *             measured は、この種目の所要時間のもとにした「同じ会場・同じ種目・同じ距離」の実測の回数（0 なら計算式だけ）。
+     *             measured_series は、それが同じ大会（毎年同じ名前の大会）の実測か
      *   today_at  ?string  今日泳ぐなら現地の開始時刻 'Y-m-d H:i:s'（分からなければ null）
      *
      * @param list<array<string, mixed>> $entries FavoriteRepository::upcomingEntries の形
@@ -62,10 +63,14 @@ final class RacePlanRepository
 
                 $sessions = $meets->sessionsOf($meetId);
                 $live = $sessions === [] ? [] : $meets->liveStatusOf($meetId);
-                // 同じ会場・同じ種目・同じ距離の実測。会場が分からない大会では使わない。
+                // 同じ会場・同じ種目・同じ距離の実測。同じ大会（毎年同じ名前の大会）の実測を優先する。
+                // 会場が分からない大会では使わない。
                 $meetRow = $sessions === [] ? null : $meets->find($meetId);
                 $venueKey = $meetRow === null ? null : MeasuredTimings::venueKey($meetRow['venue'] ?? null, $meetRow['host'] ?? null);
-                $factors = $venueKey === null ? [] : MeasuredTimings::factors($meets->timingsAt($venueKey));
+                $factors = $venueKey === null ? [] : MeasuredTimings::factors(
+                    $meets->timingsAt($venueKey),
+                    MeasuredTimings::seriesKey((string) ($meetRow['name'] ?? '')),
+                );
                 $end = (string) ($entry['end_date'] ?? $entry['start_date']);
 
                 $groups[$meetId] = [
@@ -226,6 +231,7 @@ final class RacePlanRepository
             'session_done' => 0,
             'corrected' => false,
             'measured' => 0,
+            'measured_series' => false,
             'official' => true,
             'date' => substr($start, 0, 10),
             'time' => ltrim(substr($start, 11, 5), '0'),

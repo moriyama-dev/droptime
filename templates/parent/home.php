@@ -144,7 +144,7 @@ $countdown = static function (array $live) use ($t): string {
                                     <?php if (!empty($live['official'])) : ?>
                                         <span class="race-card__basis race-card__basis--measured"><?= $t('home.basis_official') ?></span>
                                     <?php elseif ((int) $live['measured'] > 0) : ?>
-                                        <span class="race-card__basis race-card__basis--measured"><?= $t('home.basis_measured', (int) $live['measured']) ?></span>
+                                        <span class="race-card__basis race-card__basis--measured"><?= $t(!empty($live['measured_series']) ? 'home.basis_measured_series' : 'home.basis_measured', (int) $live['measured']) ?></span>
                                     <?php else : ?>
                                         <span class="race-card__basis"><?= $t('home.basis_formula') ?></span>
                                     <?php endif; ?>

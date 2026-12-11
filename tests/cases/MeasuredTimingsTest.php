@@ -86,4 +86,35 @@ return [
         Assert::same('2026-11-15 14:16:40', $none['2|timed']['start']);
         Assert::same(0, $none['1|timed']['measured']);
     },
+    '大会のキーは年と回数を除く（毎年同じ名前の大会を同じものとみなす）' => static function (): void {
+        Assert::same('nyac cup', MeasuredTimings::seriesKey('2026 NYAC Cup'));
+        Assert::same('murray drudge invitational', MeasuredTimings::seriesKey('2025 Murray Drudge Invitational'));
+        Assert::same(MeasuredTimings::seriesKey('2025 Murray Drudge Invitational'), MeasuredTimings::seriesKey('2026 Murray Drudge Invitational'));
+        Assert::same('zorc winter invitational', MeasuredTimings::seriesKey('27th Annual ZORC Winter Invitational 2026-27'));
+        Assert::same('jingle bell meet', MeasuredTimings::seriesKey('Jingle Bell Meet'));
+    },
+    '同じ大会の実測で倍率が出せる種目はそちらを使い、出せない種目は同じ会場の実測全体を使う' => static function (): void {
+        $row = static fn (string $series, string $stroke, int $actual): array => [
+            'stroke' => $stroke, 'distance' => 50, 'is_relay' => false, 'actual_seconds' => $actual, 'model_seconds' => 1000, 'series' => $series,
+        ];
+        $rows = [
+            $row('cup', 'FR', 700), $row('cup', 'FR', 800),          // 同じ大会: 0.7・0.8 → 0.75
+            $row('inv', 'FR', 1000), $row('inv', 'FR', 1100),        // 同じ会場のほかの大会
+            $row('cup', 'BK', 900),                                   // 同じ大会では 1 回だけ → 会場全体を使う
+            $row('inv', 'BK', 1100), $row('inv', 'BK', 1200),
+        ];
+        $factors = MeasuredTimings::factors($rows, 'cup');
+        $free = $factors[MeasuredTimings::eventKey('FR', 50, false)];
+        $back = $factors[MeasuredTimings::eventKey('BK', 50, false)];
+
+        Assert::same(0.75, round((float) $free['factor'], 4));
+        Assert::true($free['series'], '自由形は同じ大会の実測');
+        Assert::same(2, $free['samples']);
+        Assert::same(1.1, round((float) $back['factor'], 4));
+        Assert::false($back['series'], '背泳ぎは会場全体の実測');
+        Assert::same(3, $back['samples']);
+
+        // 大会を渡さなければ、これまでどおり会場全体。
+        Assert::false(MeasuredTimings::factors($rows)[MeasuredTimings::eventKey('FR', 50, false)]['series']);
+    },
 ];
