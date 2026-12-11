@@ -1,0 +1,49 @@
+DropTime file: sample-friday-pm-east.pdf
+Zorro Aquatic Club
+ Sample Winter Meet
+December 11-13, 2026
+
+   Friday Afternoon Session 2E
+Zorro Aquatic Club                                                  HY-TEK's MEET MANAGER 8.0 - 8:56 PM 2026-12-06             Page 1
+                                    Sample Winter Meet Dec 11 -13, 2026 - 2026-12-11 to 2026-12-13
+                                 Meet Program - Friday Afternoon December 11,2026 - GIRLS + BOYS EAST END
+Event 11      Girls 11 & Under 100 SC Meter IM
+Lane Name                 Age    Team           Seed Time
+Heat   1 of 3     Finals    Starts at 04:25 PM
+  0
+  1    Jane Doe                  10 ZORC                   2:40.00
+  2    Mary Ann Roe               9 Whitby Swimming-ON     NT
+  3    Zelphirine                11 LSC                    2:30.00
+Heat      2 Finals (#11 Girls 11 & Under 100 SC Meter IM)
+  1    Ella Smith                 9   ZORC               2:10.55
+  2    Marzipano
+       Lia Brown                 10   TSC-CA             2:09.13
+Heat Longname-Overlap
+3 of 3 Finals Starts at 04:35 PM
+  1    Kim Green                 11   J Dolphins         1:58.39
+Event 103     Girls 11 & Under 200 SC Meter Freestyle Relay
+Lane Team                   Relay            Seed Time
+Heat   1 of 1     Finals    Starts at 04:40 PM
+  8    ZORC                   W11  C         2:42.37
+Event 9 / 10    Mixed / Mixed 12&O 800 Free / 1500 Free
+Heat   1    (Heat 1 Mixed 800 Free)  Starts at 04:45 PM
+  1    Sam Blue                  14   ZORC               9:40.00
+Event 15      Girls 11 & Under 50 SC Meter Butterfly
+Lane Name                 Age    Team           Seed Time
+Heat   1 of 2     Finals    Starts at 06:20 PM
+  4    Jane Doe                  10   ZORC                 49.42
+Heat   2 of 2     Finals - Swimming in WEST END
+  5    Ella Smith                 9   ZORC                 45.10
+DropTime file: sample-friday-pm-west.pdf
+Zorro Aquatic Club
+ Sample Winter Meet
+   Friday Afternoon Session 2W
+Zorro Aquatic Club                                                  HY-TEK's MEET MANAGER 8.0 - 8:56 PM 2026-12-06             Page 1
+                                    Sample Winter Meet Dec 11 -13, 2026 - 2026-12-11 to 2026-12-13
+                                 Meet Program - Friday Afternoon December 11,2026 - BOYS WEST END
+Event 15      Girls 11 & Under 50 SC Meter Butterfly
+Heat   2 of 2     Finals    Starts at 06:24 PM
+  5    Ella Smith                 9   ZORC                 45.10
+Event 12      Boys 11 & Under 100 SC Meter IM
+Heat   1 of 1     Finals    Starts at 06:30 PM
+  3    John Doe                  11   ZORC               1:50.00

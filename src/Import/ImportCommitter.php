@@ -192,8 +192,8 @@ final class ImportCommitter
         [$swimmerId, $teamId] = $this->resolvePeople($entry->swimmer, $entry->teamCode);
 
         $this->db->execute(
-            'INSERT INTO entries (event_id, swimmer_id, team_id, relay_letter, heat, lane, seed_time_cs, seed_is_ntime)'
-            . ' VALUES (:event_id, :swimmer_id, :team_id, :relay_letter, :heat, :lane, :seed_time_cs, :seed_is_ntime)',
+            'INSERT INTO entries (event_id, swimmer_id, team_id, relay_letter, heat, lane, heat_starts_at, seed_time_cs, seed_is_ntime)'
+            . ' VALUES (:event_id, :swimmer_id, :team_id, :relay_letter, :heat, :lane, :heat_starts_at, :seed_time_cs, :seed_is_ntime)',
             [
                 'event_id' => $eventId,
                 'swimmer_id' => $swimmerId,
@@ -201,6 +201,7 @@ final class ImportCommitter
                 'relay_letter' => $entry->relayLetter,
                 'heat' => $entry->heat,
                 'lane' => $entry->lane,
+                'heat_starts_at' => $entry->heatStartsAt,
                 'seed_time_cs' => $entry->seedTimeCs,
                 'seed_is_ntime' => $entry->seedIsNTime ? 1 : 0,
             ]

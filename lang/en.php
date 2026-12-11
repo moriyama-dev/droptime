@@ -70,6 +70,9 @@ return [
     'home.basis_formula' => 'No measurements yet · calculated',
     'home.basis_note' => 'Times are predicted from how long the same stroke and distance actually took at this pool before. Events without enough measurements yet are marked “No measurements yet · calculated” and use entry times instead. Every meet adds new measurements, so the predictions keep getting more accurate.',
     'home.basis_no_venue' => 'This meet has no venue on record, so past measurements cannot be used. Times are calculated from entry times.',
+    'home.cd_official_at' => 'Scheduled to start at %s (meet program)',
+    'home.basis_official' => 'Time from the meet program',
+    'home.basis_official_note' => 'Times are the scheduled start of each heat, as printed in the meet program published by the host club. They can shift with the pace of the day.',
 
     'meets.title' => 'History',
     'meets.badge_results' => 'Results',

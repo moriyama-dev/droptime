@@ -37,6 +37,7 @@
                     "seed_is_ntime": false,
                     "team_code": "RHAC",
                     "relay_letter": "A",
+                    "heat_starts_at": null,
                     "swimmer": null
                 },
                 {
@@ -46,6 +47,7 @@
                     "seed_is_ntime": false,
                     "team_code": "RHAC",
                     "relay_letter": "B",
+                    "heat_starts_at": null,
                     "swimmer": null
                 },
                 {
@@ -55,6 +57,7 @@
                     "seed_is_ntime": false,
                     "team_code": "TORCH",
                     "relay_letter": "A",
+                    "heat_starts_at": null,
                     "swimmer": null
                 },
                 {
@@ -64,6 +67,7 @@
                     "seed_is_ntime": false,
                     "team_code": "TORCH",
                     "relay_letter": "B",
+                    "heat_starts_at": null,
                     "swimmer": null
                 }
             ],

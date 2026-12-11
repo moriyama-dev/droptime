@@ -92,6 +92,10 @@ return [
         'club_code' => 'ZORC',
         // 1 リクエストごとの待ち時間（ミリ秒）。相手は小さなサイトなので空けておく。
         'delay_ms' => 300,
+        // 速報サイトに載らない大会のための、主催クラブの「大会の一覧」ページ（GoMotion の meets--events）。
+        // そこからリンクされた大会ページの組分け表（Meet Program の PDF）を取り込む（Fetch\HostMeetPages）。
+        // 例: 'https://www.gomotionapp.com/team/<クラブ>/page/meets--events/<大会の一覧>'
+        'host_pages' => [],
         // 新しく投入した大会の出典の証拠（スクショ）を撮るか。ヘッドレス Chrome が無ければ自動で撮らない。
         'evidence' => true,
         // Web から裏で起動するときの PHP CLI。共有ホスティングでは php のパスが違うことがある。

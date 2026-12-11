@@ -37,6 +37,7 @@
                     "seed_is_ntime": false,
                     "team_code": "TSC",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Besomet",
                         "first_name": "Rofepu",
@@ -55,6 +56,7 @@
                     "seed_is_ntime": false,
                     "team_code": "VAC",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Remov",
                         "first_name": "Zudob",
@@ -73,6 +75,7 @@
                     "seed_is_ntime": false,
                     "team_code": "WSSC",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Lon",
                         "first_name": "Dalof",
@@ -91,6 +94,7 @@
                     "seed_is_ntime": false,
                     "team_code": "TSC",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Mizetavava",
                         "first_name": "Mifiz",
@@ -109,6 +113,7 @@
                     "seed_is_ntime": false,
                     "team_code": "TSC",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "ZuGanoto",
                         "first_name": "Gulu",
@@ -127,6 +132,7 @@
                     "seed_is_ntime": false,
                     "team_code": "COBRA",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Tapilul",
                         "first_name": "Rakope",

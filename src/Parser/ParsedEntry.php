@@ -18,6 +18,8 @@ final class ParsedEntry
         public readonly bool $seedIsNTime = false,
         public readonly ?string $teamCode = null,
         public readonly ?string $relayLetter = null,
+        // 組の開始予定時刻（現地の壁時計 'YYYY-MM-DD HH:MM:SS'）。主催者の組分け表（Meet Program）にだけある。
+        public readonly ?string $heatStartsAt = null,
     ) {
     }
 
@@ -31,6 +33,7 @@ final class ParsedEntry
             'seed_is_ntime' => $this->seedIsNTime,
             'team_code' => $this->teamCode,
             'relay_letter' => $this->relayLetter,
+            'heat_starts_at' => $this->heatStartsAt,
             'swimmer' => $this->swimmer?->toArray(),
         ];
     }

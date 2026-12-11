@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DropTime\Parser;
 
+use DropTime\Parser\HyTek\HyTekMeetProgramParser;
 use DropTime\Parser\HyTek\HyTekResultsParser;
 use RuntimeException;
 
@@ -29,6 +30,7 @@ final class ParserRegistry
         return new self([
             // 実書式のパーサー。スタブは常に最後の受け皿。
             new HyTekResultsParser(),
+            new HyTekMeetProgramParser(),
             new NullParser(),
         ]);
     }

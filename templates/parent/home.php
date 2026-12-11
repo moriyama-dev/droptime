@@ -112,6 +112,8 @@ $countdown = static function (array $live) use ($t): string {
                                             <?php endif; ?>
                                         <?php endif; ?>
                                         <span class="countdown__sub"><?= $t('home.cd_done_at', $live['time']) ?></span>
+                                    <?php elseif ($live['status'] === 'upcoming' && !empty($live['official'])) : ?>
+                                        <span class="countdown__sub"><?= $t('home.cd_official_at', $live['time']) ?></span>
                                     <?php elseif ($live['status'] === 'upcoming') : ?>
                                         <span class="countdown__sub">
                                             <?= $t('home.cd_at', $live['time']) ?> ・
@@ -147,7 +149,9 @@ $countdown = static function (array $live) use ($t): string {
                                     <?php endif; ?>
                                 </span>
                                 <?php if ($live !== null && $live['status'] !== 'done') : ?>
-                                    <?php if ((int) $live['measured'] > 0) : ?>
+                                    <?php if (!empty($live['official'])) : ?>
+                                        <span class="race-card__basis race-card__basis--measured"><?= $t('home.basis_official') ?></span>
+                                    <?php elseif ((int) $live['measured'] > 0) : ?>
                                         <span class="race-card__basis race-card__basis--measured"><?= $t('home.basis_measured', (int) $live['measured']) ?></span>
                                     <?php else : ?>
                                         <span class="race-card__basis"><?= $t('home.basis_formula') ?></span>
@@ -168,7 +172,7 @@ $countdown = static function (array $live) use ($t): string {
             </ol>
             <?php $planned = array_values(array_filter($group['entries'], static fn (array $entry): bool => ($entry['live'] ?? null) !== null)); ?>
             <?php if ($planned !== []) : ?>
-                <p class="footnote"><?= $t($planned[0]['live']['venue_known'] ? 'home.basis_note' : 'home.basis_no_venue') ?></p>
+                <p class="footnote"><?= $t(!empty($planned[0]['live']['official']) ? 'home.basis_official_note' : ($planned[0]['live']['venue_known'] ? 'home.basis_note' : 'home.basis_no_venue')) ?></p>
             <?php endif; ?>
         </section>
     <?php endforeach; ?>

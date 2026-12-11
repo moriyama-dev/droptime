@@ -92,7 +92,17 @@ final class RacePlanRepository
             $entry['today_at'] = null;
             $plan = $group['plan'][LiveSchedule::key((string) $entry['event_number'], (string) $entry['round'])] ?? null;
 
-            if ($plan !== null) {
+            $official = is_string($entry['heat_starts_at'] ?? null) && $entry['heat_starts_at'] !== '' ? (string) $entry['heat_starts_at'] : null;
+
+            if ($official !== null && ($plan === null || $group['latest'] === null)) {
+                // 主催者の組分け表に書かれた組の開始予定時刻。速報で進み具合が分からない大会では、見積もりよりこちらを使う。
+                $entry['live'] = self::officialPlan($official, $now, $today) + ['venue_known' => $group['venue_known']];
+                $entry['schedule'] = ['time' => $entry['live']['time'], 'estimated' => false];
+
+                if ($entry['live']['is_today']) {
+                    $entry['today_at'] = $official;
+                }
+            } elseif ($plan !== null) {
                 $entry['live'] = $plan + [
                     'date' => substr($plan['start'], 0, 10),
                     'time' => ltrim(substr($plan['start'], 11, 5), '0'),
@@ -185,6 +195,43 @@ final class RacePlanRepository
         usort($result, static fn (array $a, array $b): int => strcmp((string) $a['first']['today_at'], (string) $b['first']['today_at']));
 
         return $result;
+    }
+
+    /** 組の開始予定時刻を過ぎてから「泳ぎ終わった」とみなすまでの分。速報が無い大会の目安。 */
+    public const OFFICIAL_DONE_AFTER = 30;
+
+    /**
+     * 主催者の組分け表の開始予定時刻から、カードの表示に使う形を作る。
+     * 予定時刻より前は「これから」、過ぎてから 30 分は「始まっています」、その後は「泳ぎ終わりました」。
+     *
+     * @return array{start: string, status: string, events_before: int, session_done: int, corrected: bool, measured: int,
+     *               official: bool, date: string, time: string, minutes: int, is_today: bool}
+     */
+    public static function officialPlan(string $start, string $now, string $today): array
+    {
+        $minutes = LiveSchedule::minutesUntil($start, $now);
+        $startTs = strtotime($start . ' UTC');
+        $nowTs = strtotime($now . ' UTC');
+        $elapsed = $startTs === false || $nowTs === false ? 0 : intdiv($nowTs - $startTs, 60);
+        $status = match (true) {
+            $elapsed < 0 => LiveSchedule::UPCOMING,
+            $elapsed < self::OFFICIAL_DONE_AFTER => LiveSchedule::RUNNING,
+            default => LiveSchedule::DONE,
+        };
+
+        return [
+            'start' => $start,
+            'status' => $status,
+            'events_before' => 0,
+            'session_done' => 0,
+            'corrected' => false,
+            'measured' => 0,
+            'official' => true,
+            'date' => substr($start, 0, 10),
+            'time' => ltrim(substr($start, 11, 5), '0'),
+            'minutes' => $minutes,
+            'is_today' => substr($start, 0, 10) === $today,
+        ];
     }
 
     /** 'Y-m-d H:i:s' → '9:05'。 */

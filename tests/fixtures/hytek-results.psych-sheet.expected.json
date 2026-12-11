@@ -37,6 +37,7 @@
                     "seed_is_ntime": false,
                     "team_code": "ZORC",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Doe",
                         "first_name": "John",
@@ -55,6 +56,7 @@
                     "seed_is_ntime": false,
                     "team_code": "ABCD",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Roe",
                         "first_name": "Richard",
@@ -73,6 +75,7 @@
                     "seed_is_ntime": true,
                     "team_code": "ZORC",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Poe",
                         "first_name": "Edgar A",
@@ -106,6 +109,7 @@
                     "seed_is_ntime": false,
                     "team_code": "ZORC",
                     "relay_letter": null,
+                    "heat_starts_at": null,
                     "swimmer": {
                         "last_name": "Doe",
                         "first_name": "Jane",

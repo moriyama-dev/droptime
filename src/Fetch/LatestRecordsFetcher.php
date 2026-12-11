@@ -8,10 +8,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use DropTime\Db\Database;
 use DropTime\Import\HyTekBundle;
-use DropTime\Import\ImportException;
-use DropTime\Import\ImportRepository;
-use DropTime\Import\ImportService;
-use DropTime\Import\UploadValidator;
 use Throwable;
 
 /**
@@ -278,67 +274,8 @@ final class LatestRecordsFetcher
     private function importAndCommit(array $files, string $folder, string $sourceUrl, array $hints = []): array
     {
         $bundle = HyTekBundle::combine($files, $hints);
-        $temporary = tempnam(sys_get_temp_dir(), 'hytek');
 
-        if ($temporary === false || file_put_contents($temporary, $bundle['html']) === false) {
-            throw new ImportException('一時ファイルを作れませんでした。');
-        }
-
-        try {
-            $uploaded = (new UploadValidator())->inspect($temporary, rawurldecode($folder) . '.html');
-            $service = ImportService::create($this->db);
-            $id = $service->receive($uploaded);
-        } finally {
-            @unlink($temporary);
-        }
-
-        $repository = new ImportRepository($this->db);
-        $repository->mergeSummary($id, ['source_url' => $sourceUrl, 'fetched_automatically' => true]);
-        $row = $repository->find($id);
-        $summary = $row === null ? [] : ImportRepository::summaryOf($row);
-
-        if (($row['status'] ?? '') !== 'parsed') {
-            throw new ImportException('パースに失敗しました: ' . ($summary['error'] ?? '不明') . "（取り込み #{$id}）");
-        }
-
-        if ((int) ($summary['counts']['results'] ?? 0) === 0 && (int) ($summary['counts']['entries'] ?? 0) === 0) {
-            $service->discard($id);
-
-            throw new ImportException("結果もエントリーも 1 件も読み取れませんでした（取り込み #{$id} は破棄）");
-        }
-
-        $meet = is_array($summary['meet'] ?? null) ? $summary['meet'] : [];
-        $meet = array_map(static fn (mixed $v): ?string => $v === null ? null : (string) $v, $meet);
-
-        // 既に投入済みの大会なら、管理者が確認画面で直した値（会場・主催など）を残す。
-        $existing = $this->db->selectOne(
-            'SELECT id, name, start_date, end_date, course, host, venue FROM meets WHERE name = :name AND start_date = :start',
-            ['name' => (string) ($meet['name'] ?? ''), 'start' => (string) ($meet['start_date'] ?? '')]
-        );
-
-        if ($existing !== null) {
-            $meet = [
-                'name' => (string) $existing['name'],
-                'start_date' => (string) $existing['start_date'],
-                'end_date' => $existing['end_date'] === null ? null : (string) $existing['end_date'],
-                'course' => (string) $existing['course'],
-                'host' => $existing['host'] === null ? null : (string) $existing['host'],
-                'venue' => $existing['venue'] === null ? null : (string) $existing['venue'],
-            ];
-        }
-
-        $stats = $service->commit($id, $meet + ['name' => '', 'start_date' => '', 'course' => '']);
-
-        return [
-            'meet_id' => $stats['meet_id'],
-            'meet_name' => (string) $meet['name'],
-            'import_id' => $id,
-            'is_new' => $existing === null,
-            'events' => $stats['events'],
-            'entries' => $stats['entries'],
-            'results' => $stats['results'],
-            'pages' => $bundle['pages'],
-        ];
+        return MeetImport::commit($this->db, $bundle['html'], rawurldecode($folder), $sourceUrl) + ['pages' => $bundle['pages']];
     }
 
     private function today(): DateTimeImmutable

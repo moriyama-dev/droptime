@@ -156,7 +156,7 @@ final class FavoriteRepository
     public function upcomingEntries(int $profileId, string $todayIso): array
     {
         return $this->db->select(
-            'SELECT en.heat, en.lane, en.seed_time_cs, en.seed_is_ntime,'
+            'SELECT en.heat, en.lane, en.heat_starts_at, en.seed_time_cs, en.seed_is_ntime,'
             . ' s.id AS swimmer_id, s.full_name AS swimmer_name,'
             . ' e.id AS event_id, e.event_number, e.round, e.gender, e.age_group, e.distance, e.stroke,'
             . ' e.course, e.is_relay, e.sort_order, e.scheduled_time,'

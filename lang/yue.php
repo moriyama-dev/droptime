@@ -70,6 +70,9 @@ return [
     'home.basis_formula' => '未有實測・用計算預測',
     'home.basis_note' => '預計時間係根據以前喺呢個場地、同一個泳式同距離實際用咗幾耐（實測）嚟預測。實測仲未夠嘅項目會顯示「未有實測・用計算預測」，用報名時間計算。每次比賽都會儲存實測，所以會越嚟越準。',
     'home.basis_no_venue' => '呢個比賽未登記場地，用唔到以前嘅實測。預計時間係用報名時間計算。',
+    'home.cd_official_at' => '預定 %s 開始（大會分組表）',
+    'home.basis_official' => '大會分組表嘅預定時間',
+    'home.basis_official_note' => '時間係主辦會喺網上公開嘅分組表（Meet Program）入面，每組嘅預定開始時間。當日進度可能令時間有啲前後。',
 
     'meets.title' => '比賽紀錄',
     'meets.badge_results' => '有成績',

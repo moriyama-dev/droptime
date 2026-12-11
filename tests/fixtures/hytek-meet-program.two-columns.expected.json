@@ -1,0 +1,250 @@
+{
+    "parser": "hytek-meet-program",
+    "meet": {
+        "name": "Sample Winter Meet",
+        "host": "Zorro Aquatic Club",
+        "start_date": "2026-12-11",
+        "end_date": "2026-12-13",
+        "course": "SCM",
+        "venue": null
+    },
+    "counts": {
+        "events": 3,
+        "entries": 9,
+        "results": 0,
+        "splits": 0,
+        "swimmers": 7,
+        "unrecognized": 2,
+        "warnings": 0
+    },
+    "events": [
+        {
+            "number": "11",
+            "round": "timed",
+            "gender": "F",
+            "age_group": "11 & Under",
+            "distance": 100,
+            "stroke": "IM",
+            "course": "SCM",
+            "is_relay": false,
+            "scheduled_time": null,
+            "sort_order": 113,
+            "entries": [
+                {
+                    "heat": 1,
+                    "lane": 1,
+                    "seed_time_cs": 16000,
+                    "seed_is_ntime": false,
+                    "team_code": "ZORC",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 16:25:00",
+                    "swimmer": {
+                        "last_name": "Doe",
+                        "first_name": "Jane",
+                        "birth_year": null,
+                        "age": 10,
+                        "gender": "F",
+                        "team_code": "ZORC",
+                        "team_name": null,
+                        "normalized_key": "doe jane"
+                    }
+                },
+                {
+                    "heat": 1,
+                    "lane": 2,
+                    "seed_time_cs": null,
+                    "seed_is_ntime": true,
+                    "team_code": "Whitby Swimming-ON",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 16:25:00",
+                    "swimmer": {
+                        "last_name": "Roe",
+                        "first_name": "Mary Ann",
+                        "birth_year": null,
+                        "age": 9,
+                        "gender": "F",
+                        "team_code": "Whitby Swimming-ON",
+                        "team_name": null,
+                        "normalized_key": "roe mary"
+                    }
+                },
+                {
+                    "heat": 1,
+                    "lane": 3,
+                    "seed_time_cs": 15000,
+                    "seed_is_ntime": false,
+                    "team_code": "LSC",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 16:25:00",
+                    "swimmer": {
+                        "last_name": "Zelphirine",
+                        "first_name": "",
+                        "birth_year": null,
+                        "age": 11,
+                        "gender": "F",
+                        "team_code": "LSC",
+                        "team_name": null,
+                        "normalized_key": "zelphirine"
+                    }
+                },
+                {
+                    "heat": 2,
+                    "lane": 1,
+                    "seed_time_cs": 13055,
+                    "seed_is_ntime": false,
+                    "team_code": "ZORC",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 16:30:00",
+                    "swimmer": {
+                        "last_name": "Smith",
+                        "first_name": "Ella",
+                        "birth_year": null,
+                        "age": 9,
+                        "gender": "F",
+                        "team_code": "ZORC",
+                        "team_name": null,
+                        "normalized_key": "smith ella"
+                    }
+                },
+                {
+                    "heat": 2,
+                    "lane": 2,
+                    "seed_time_cs": 12913,
+                    "seed_is_ntime": false,
+                    "team_code": "TSC-CA",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 16:30:00",
+                    "swimmer": {
+                        "last_name": "Brown",
+                        "first_name": "Lia",
+                        "birth_year": null,
+                        "age": 10,
+                        "gender": "F",
+                        "team_code": "TSC-CA",
+                        "team_name": null,
+                        "normalized_key": "brown lia"
+                    }
+                },
+                {
+                    "heat": 3,
+                    "lane": 1,
+                    "seed_time_cs": 11839,
+                    "seed_is_ntime": false,
+                    "team_code": "J Dolphins",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 16:35:00",
+                    "swimmer": {
+                        "last_name": "Green",
+                        "first_name": "Kim",
+                        "birth_year": null,
+                        "age": 11,
+                        "gender": "F",
+                        "team_code": "J Dolphins",
+                        "team_name": null,
+                        "normalized_key": "green kim"
+                    }
+                }
+            ],
+            "results": []
+        },
+        {
+            "number": "12",
+            "round": "timed",
+            "gender": "M",
+            "age_group": "11 & Under",
+            "distance": 100,
+            "stroke": "IM",
+            "course": "SCM",
+            "is_relay": false,
+            "scheduled_time": null,
+            "sort_order": 123,
+            "entries": [
+                {
+                    "heat": 1,
+                    "lane": 3,
+                    "seed_time_cs": 11000,
+                    "seed_is_ntime": false,
+                    "team_code": "ZORC",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 18:30:00",
+                    "swimmer": {
+                        "last_name": "Doe",
+                        "first_name": "John",
+                        "birth_year": null,
+                        "age": 11,
+                        "gender": "M",
+                        "team_code": "ZORC",
+                        "team_name": null,
+                        "normalized_key": "doe john"
+                    }
+                }
+            ],
+            "results": []
+        },
+        {
+            "number": "15",
+            "round": "timed",
+            "gender": "F",
+            "age_group": "11 & Under",
+            "distance": 50,
+            "stroke": "FL",
+            "course": "SCM",
+            "is_relay": false,
+            "scheduled_time": null,
+            "sort_order": 153,
+            "entries": [
+                {
+                    "heat": 1,
+                    "lane": 4,
+                    "seed_time_cs": 4942,
+                    "seed_is_ntime": false,
+                    "team_code": "ZORC",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 18:20:00",
+                    "swimmer": {
+                        "last_name": "Doe",
+                        "first_name": "Jane",
+                        "birth_year": null,
+                        "age": 10,
+                        "gender": "F",
+                        "team_code": "ZORC",
+                        "team_name": null,
+                        "normalized_key": "doe jane"
+                    }
+                },
+                {
+                    "heat": 2,
+                    "lane": 5,
+                    "seed_time_cs": 4510,
+                    "seed_is_ntime": false,
+                    "team_code": "ZORC",
+                    "relay_letter": null,
+                    "heat_starts_at": "2026-12-11 18:24:00",
+                    "swimmer": {
+                        "last_name": "Smith",
+                        "first_name": "Ella",
+                        "birth_year": null,
+                        "age": 9,
+                        "gender": "F",
+                        "team_code": "ZORC",
+                        "team_name": null,
+                        "normalized_key": "smith ella"
+                    }
+                }
+            ],
+            "results": []
+        }
+    ],
+    "unrecognized": [
+        {
+            "line": 28,
+            "text": "Event 9 / 10    Mixed / Mixed 12&O 800 Free / 1500 Free"
+        },
+        {
+            "line": 29,
+            "text": "Heat   1    (Heat 1 Mixed 800 Free)  Starts at 04:45 PM"
+        }
+    ],
+    "unrecognized_overflow": 0,
+    "warnings": []
+}

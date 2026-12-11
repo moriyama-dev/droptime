@@ -13,6 +13,9 @@ declare(strict_types=1);
  * 取り込むのは、クラブ（config の fetch.club_code。既定は無く、空なら止まる）の選手が 1 人でも
  * 載っている大会の、結果のページと、まだ泳いでいない種目の Psych Sheet（エントリーとして）。
  * 新しく投入した大会は、そのまま出典の証拠も保存する（ヘッドレス Chrome がある環境だけ）。
+ *
+ * 続けて、速報サイトに載らない大会のために、主催クラブの大会ページ（config の fetch.host_pages）から
+ * 組分け表（Meet Program の PDF）を取り込む（Fetch\HostMeetPages）。--folder のときは行わない。
  */
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -24,6 +27,7 @@ require APP_ROOT . '/src/bootstrap.php';
 use DropTime\Db\Database;
 use DropTime\Evidence\HeadlessBrowser;
 use DropTime\Fetch\FetchJob;
+use DropTime\Fetch\HostMeetPages;
 use DropTime\Fetch\LatestRecordsFetcher;
 use DropTime\Fetch\PortalClient;
 use DropTime\Support\Config;
@@ -123,6 +127,31 @@ try {
         throw new RuntimeException('config/config.php の fetch.club_code が空です（クラブ名は git に入れず、ここにだけ書く）');
     }
     $summary = $fetcher->run($onlyFolder);
+
+    // 速報サイトに載らない大会: 主催クラブの大会ページの組分け表（fetch.host_pages）。
+    $hostPages = array_values(array_filter((array) $config->get('fetch.host_pages', []), 'is_string'));
+
+    if ($onlyFolder === null && $hostPages !== []) {
+        $log('主催クラブの大会ページを確認します');
+        $host = (new HostMeetPages(
+            Database::instance(),
+            new PortalClient($hostPages[0], $config->int('fetch.delay_ms', 300)),
+            $hostPages,
+            dirname($job->statePath()) . '/host-pages.json',
+            APP_ROOT . '/var/manual/sources',
+            $clubCode,
+            $log,
+            $afterCommit(...),
+            null,
+            $config->string('tools.pdftotext', '/usr/bin/pdftotext'),
+        ))->run();
+
+        $summary['checked'] += $host['checked'];
+        $summary['unchanged'] += $host['unchanged'];
+        $summary['imported'] = [...$summary['imported'], ...$host['imported']];
+        $summary['skipped'] = [...$summary['skipped'], ...$host['skipped']];
+        $summary['failed'] = [...$summary['failed'], ...$host['failed']];
+    }
 } catch (Throwable $e) {
     $log('失敗: ' . $e->getMessage());
     $job->writeStatus(['state' => 'failed', 'started_at' => $startedAt, 'finished_at' => date('c'), 'error' => $e->getMessage()]);
