@@ -114,14 +114,21 @@ DH_SSH=USER@server deploy/dreamhost/deploy.sh --apply --data  # 初回のみ: �
 
 ### 大会データの自動同期（`bin/sync-prod.sh`）
 
-VM の cron から 10 分ごとに動き、VM の大会データ（と出典の証拠）が変わっていれば、本番の DB をバックアップしてから
-`transfer-data.php import --replace` で入れ替える。変わっていなければ何もしない。ログは `var/logs/sync-prod.log`。
-大会データの正は VM なので、本番の管理画面で取り込んだ分は次の同期で上書きされる。
+**常時起動 VM**（ssh の Host 名 `droptime-worker`）の cron から 10 分ごとに動き、大会データ（と出典の証拠）が変わっていれば、
+本番の DB をバックアップしてから `transfer-data.php import --replace` で入れ替える。変わっていなければ何もしない。
+ログは `var/logs/sync-prod.log`。大会データの正は常時起動 VM なので、本番の管理画面で取り込んだ分は次の同期で上書きされる。
+2026-12-11 までは開発用 VM で動いていた。開発用 VM は必要なときだけ起動するため、移した（開発用 VM の cron は止めてある）。
 
 ```bash
-crontab -l | grep droptime-sync-prod   # 登録の確認
-bin/sync-prod.sh --force               # 今すぐ運ぶ
+ssh droptime-worker 'crontab -l | grep droptime'                 # 登録の確認
+ssh droptime-worker 'cd droptime && bin/sync-prod.sh --force'    # 今すぐ運ぶ
+bin/pull-from-worker.sh                                         # 開発用 VM へ最新のデータを引き戻す
 ```
+
+常時起動 VM の準備（2026-12-11 に実施）: PHP 8.3・MySQL 8.0・poppler-utils・rsync を apt で入れ、GitHub から `~/droptime` に clone、
+開発用 VM の DB と `var/`（fetch・manual・evidence・sync・uploads）とヘッドレス Chrome（`~/.local/share/headless-chrome`）を写した。
+`config/config.php` は取得と同期に要るものだけ（合言葉・通知の鍵は空）。本番への ssh の鍵と `droptime-prod` の Host を置いた。
+コードは `deploy.sh` が反映の後に `git pull --ff-only` とマイグレーションで揃える。
 
 ### 大会当日のカウントダウンの補正（`bin/live-progress.php`・本番の cron）
 
@@ -135,9 +142,9 @@ crontab -l | grep droptime-live         # 登録の確認（本番）
 php bin/live-progress.php --force        # 今すぐ確かめる（結果を画面に出す）
 ```
 
-### 最新の記録の自動取得（`bin/fetch-latest.php`・VM の cron）
+### 最新の記録の自動取得（`bin/fetch-latest.php`・常時起動 VM の cron）
 
-VM の cron から毎時（トロント時間 7〜21 時）動き、速報サイトの全大会を確かめる。中身が変わった大会だけを読み直す。
+常時起動 VM の cron から毎時（トロント時間 7〜21 時）動き、速報サイトの全大会を確かめる。中身が変わった大会だけを読み直す。
 結果に加えて、まだ泳いでいない種目の Psych Sheet もエントリーとして取り込み、目次のセッション（開始時刻・種目の並び）を
 `meet_sessions` と `events.meet_session_id` / `session_position` に書く。取り込んだデータは `sync-prod.sh` が本番へ運ぶ。
 

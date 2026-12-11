@@ -73,8 +73,19 @@ git config core.hooksPath .githooks
 
 ## 大会データと本番の自動同期
 
-- 大会データの正は **VM**。取得・取り込み・選手の統合は VM で行う。
-- VM の cron（10 分ごと・`# droptime-sync-prod`）が `bin/sync-prod.sh` を動かし、データが変わっていれば本番（DreamHost の MySQL）へ自動で運ぶ。
-  運ぶ前に本番の DB をバックアップする。Yoshi の確認は待たない（2026-10-26 Yoshi の指示）。ログは `var/logs/sync-prod.log`。
-- 本番の管理画面で取り込んだデータは、次の同期で VM の内容に置き換わる。
-- コードの反映は別で、`DH_SSH=droptime-prod DH_DIR=droptime.takumi.ca deploy/dreamhost/deploy.sh --apply`。
+- 大会データの正は **常時起動 VM**（ssh の Host 名 `droptime-worker`・アプリは `~/droptime`）。2026-12-11 に開発用 VM から移した。
+  開発用 VM は必要なときだけ起動するため、止まっている間に大会を取りこぼさないようにした（12/9〜12/11 に実際に取りこぼした）。
+- 常時起動 VM の cron が動かすもの（Yoshi の確認は待たない・2026-10-26 Yoshi の指示）:
+  - 毎時 5 分（トロント 7〜21 時・`# droptime-fetch`）`bin/fetch-latest.php`。速報サイト・主催クラブの大会ページ・
+    主催クラブの速報（ヘッドレス Chrome）を確認して取り込み、出典の証拠も撮る。ログは `var/logs/fetch-cron.log`。
+  - 10 分ごと（`# droptime-sync-prod`）`bin/sync-prod.sh`。データが変わっていれば本番（DreamHost の MySQL）へ運ぶ。
+    運ぶ前に本番の DB をバックアップする。ログは `var/logs/sync-prod.log`。
+- 開発用 VM の取得と同期の cron は止めてある（crontab に注記つきで残してある）。**開発用 VM から本番へ大会データを運ばない。**
+- 開発用 VM を起動したら、最初に `bin/pull-from-worker.sh` で大会データ・取得の状態・原本・出典の証拠を引き戻す。
+  開発用 VM で取り込んだ・統合したデータは、次の引き戻しで常時起動 VM の内容に置き換わる。
+  常時起動 VM のデータを直したいときは、常時起動 VM で `bin/` のスクリプトを動かす。
+- 本番の管理画面で取り込んだデータは、次の同期で常時起動 VM の内容に置き換わる。
+- コードの反映は `DH_SSH=droptime-prod DH_DIR=droptime.takumi.ca deploy/dreamhost/deploy.sh --apply`。
+  反映の前に常時起動 VM からデータを引き戻し（見張りが新しい選手の名前も見られるように）、反映の後に常時起動 VM のコードを
+  `git pull` とマイグレーションで揃える。**先に GitHub へ push してから反映する**（常時起動 VM は GitHub から取る）。
+- 常時起動 VM の設定（`config/config.php`）には、取得と同期に要るものだけを置く（ログインの合言葉・通知の鍵は置かない）。
