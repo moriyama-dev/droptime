@@ -61,6 +61,11 @@ final class MeetImport
             ['name' => (string) ($meet['name'] ?? ''), 'start' => (string) ($meet['start_date'] ?? '')]
         );
 
+        // 主催クラブの組分け表と速報とで、大会名の後ろに日付が付く・付かないの違いがある
+        //（例: 「Winter Meet」と「Winter Meet Dec 11 -13, 2026」）。開始日が同じで、片方の名前がもう片方の
+        // 頭と一致する大会が 1 つだけなら、同じ大会として扱う（別の大会を作らない）。
+        $existing ??= self::sameMeetByPrefix($db, (string) ($meet['name'] ?? ''), (string) ($meet['start_date'] ?? ''));
+
         if ($existing !== null) {
             $meet = [
                 'name' => (string) $existing['name'],
@@ -83,5 +88,53 @@ final class MeetImport
             'entries' => $stats['entries'],
             'results' => $stats['results'],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function sameMeetByPrefix(Database $db, string $name, string $startDate): ?array
+    {
+        $name = trim($name);
+
+        if ($name === '' || $startDate === '') {
+            return null;
+        }
+
+        $found = [];
+
+        foreach ($db->select(
+            'SELECT id, name, start_date, end_date, course, host, venue FROM meets WHERE start_date = :start',
+            ['start' => $startDate]
+        ) as $row) {
+            if (self::namesMatch($name, (string) $row['name'])) {
+                $found[] = $row;
+            }
+        }
+
+        return count($found) === 1 ? $found[0] : null;
+    }
+
+    /**
+     * 短いほうの名前が、長いほうの頭（語の切れ目まで）と一致するか。大文字小文字は区別しない。
+     */
+    public static function namesMatch(string $a, string $b): bool
+    {
+        $a = strtolower(trim(preg_replace('/\s+/', ' ', $a) ?? $a));
+        $b = strtolower(trim(preg_replace('/\s+/', ' ', $b) ?? $b));
+
+        if ($a === '' || $b === '') {
+            return false;
+        }
+
+        [$short, $long] = strlen($a) <= strlen($b) ? [$a, $b] : [$b, $a];
+
+        if (strlen($short) < 8 || !str_starts_with($long, $short)) {
+            return false;
+        }
+
+        $rest = substr($long, strlen($short));
+
+        return $rest === '' || preg_match('/^[\s,(\-]/', $rest) === 1;
     }
 }

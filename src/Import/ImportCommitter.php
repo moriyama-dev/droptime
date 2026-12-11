@@ -23,6 +23,13 @@ use DropTime\Support\Clock;
  */
 final class ImportCommitter
 {
+    /**
+     * 種目を入れ直す前にあった、組分け表の組・レーン・開始予定時刻（種目 ID → 選手 ID → 行）。
+     *
+     * @var array<int, array<int, array<string, mixed>>>
+     */
+    private array $carried = [];
+
     public function __construct(
         private readonly Database $db,
         private readonly TeamResolver $teams,
@@ -160,6 +167,18 @@ final class ImportCommitter
                 ]
             );
 
+            // 組分け表で入った組・レーン・開始予定時刻を、入れ直すエントリーに引き継ぐ
+            //（速報の結果や Psych Sheet には組の予定時刻が無いため、置き換えると予定時刻が消えてしまう）。
+            $this->carried[$eventId] = [];
+
+            foreach ($this->db->select(
+                'SELECT swimmer_id, heat, lane, heat_starts_at FROM entries'
+                . ' WHERE event_id = :id AND swimmer_id IS NOT NULL AND heat_starts_at IS NOT NULL',
+                ['id' => $eventId]
+            ) as $row) {
+                $this->carried[$eventId][(int) $row['swimmer_id']] = $row;
+            }
+
             $this->db->execute('DELETE FROM entries WHERE event_id = :id', ['id' => $eventId]);
             $this->db->execute('DELETE FROM results WHERE event_id = :id', ['id' => $eventId]);
 
@@ -190,6 +209,16 @@ final class ImportCommitter
     private function insertEntry(int $eventId, ParsedEntry $entry): void
     {
         [$swimmerId, $teamId] = $this->resolvePeople($entry->swimmer, $entry->teamCode);
+        $heat = $entry->heat;
+        $lane = $entry->lane;
+        $heatStartsAt = $entry->heatStartsAt;
+        $carried = $swimmerId === null ? null : ($this->carried[$eventId][(int) $swimmerId] ?? null);
+
+        if ($heatStartsAt === null && $carried !== null && ($heat === null || (int) $heat === (int) $carried['heat'])) {
+            $heat = $carried['heat'] === null ? null : (int) $carried['heat'];
+            $lane ??= $carried['lane'] === null ? null : (int) $carried['lane'];
+            $heatStartsAt = (string) $carried['heat_starts_at'];
+        }
 
         $this->db->execute(
             'INSERT INTO entries (event_id, swimmer_id, team_id, relay_letter, heat, lane, heat_starts_at, seed_time_cs, seed_is_ntime)'
@@ -199,9 +228,9 @@ final class ImportCommitter
                 'swimmer_id' => $swimmerId,
                 'team_id' => $teamId,
                 'relay_letter' => $entry->relayLetter,
-                'heat' => $entry->heat,
-                'lane' => $entry->lane,
-                'heat_starts_at' => $entry->heatStartsAt,
+                'heat' => $heat,
+                'lane' => $lane,
+                'heat_starts_at' => $heatStartsAt,
                 'seed_time_cs' => $entry->seedTimeCs,
                 'seed_is_ntime' => $entry->seedIsNTime ? 1 : 0,
             ]

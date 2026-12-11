@@ -15,7 +15,9 @@ declare(strict_types=1);
  * 新しく投入した大会は、そのまま出典の証拠も保存する（ヘッドレス Chrome がある環境だけ）。
  *
  * 続けて、速報サイトに載らない大会のために、主催クラブの大会ページ（config の fetch.host_pages）から
- * 組分け表（Meet Program の PDF）を取り込む（Fetch\HostMeetPages）。--folder のときは行わない。
+ * 組分け表（Meet Program の PDF）を取り込む（Fetch\HostMeetPages）。大会ページに別の置き場の速報
+ * （Hy-Tek の目次）へのリンクがあれば、大会の期間中はそれもヘッドレス Chrome で読んで結果を取り込む。
+ * --folder のときはどちらも行わない。
  */
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -26,6 +28,7 @@ require APP_ROOT . '/src/bootstrap.php';
 
 use DropTime\Db\Database;
 use DropTime\Evidence\HeadlessBrowser;
+use DropTime\Fetch\BrowserClient;
 use DropTime\Fetch\FetchJob;
 use DropTime\Fetch\HostMeetPages;
 use DropTime\Fetch\LatestRecordsFetcher;
@@ -151,6 +154,45 @@ try {
         $summary['imported'] = [...$summary['imported'], ...$host['imported']];
         $summary['skipped'] = [...$summary['skipped'], ...$host['skipped']];
         $summary['failed'] = [...$summary['failed'], ...$host['failed']];
+    }
+
+    // 主催クラブが別の置き場に出す大会中の速報。ブラウザでしか開けない置き場があるため、
+    // ヘッドレス Chrome がある環境だけで読む（2026-12-11 Yoshi の許可）。
+    // Psych Sheet は入れない（組分け表の組・レーン・開始予定時刻のほうが新しく詳しいため）。
+    $portalHost = (string) parse_url($config->string('fetch.portal_url', 'https://results.swimmeets.ca/'), PHP_URL_HOST);
+    $live = $onlyFolder === null
+        ? HostMeetPages::liveFolders(dirname($job->statePath()) . '/host-pages.json', date('Y-m-d'), [$portalHost])
+        : [];
+
+    if ($live !== [] && !is_executable($chrome)) {
+        $log(sprintf('主催クラブの速報 %d 件は、ヘッドレス Chrome が無いため読みません。', count($live)));
+    } elseif ($live !== []) {
+        $browser = new HeadlessBrowser($chrome);
+
+        try {
+            foreach ($live as $place) {
+                $log('主催クラブの速報を確認します: ' . $place['base'] . $place['folder'] . '/');
+                $result = (new LatestRecordsFetcher(
+                    Database::instance(),
+                    new BrowserClient($browser, $place['base'], $config->int('fetch.browser_delay_ms', 1000)),
+                    dirname($job->statePath()) . '/browser-portals.json',
+                    APP_ROOT . '/var/manual/sources',
+                    $clubCode,
+                    $log,
+                    $afterCommit(...),
+                    false,
+                ))->runFolder($place['folder']);
+
+                $summary['checked'] += $result['checked'];
+                $summary['unchanged'] += $result['unchanged'];
+                $summary['imported'] = [...$summary['imported'], ...$result['imported']];
+                $summary['skipped'] = [...$summary['skipped'], ...$result['skipped']];
+                $summary['failed'] = [...$summary['failed'], ...$result['failed']];
+                $summary['requests'] += $result['requests'];
+            }
+        } finally {
+            $browser->close();
+        }
     }
 } catch (Throwable $e) {
     $log('失敗: ' . $e->getMessage());

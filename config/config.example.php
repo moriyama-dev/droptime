@@ -96,6 +96,9 @@ return [
         // そこからリンクされた大会ページの組分け表（Meet Program の PDF）を取り込む（Fetch\HostMeetPages）。
         // 例: 'https://www.gomotionapp.com/team/<クラブ>/page/meets--events/<大会の一覧>'
         'host_pages' => [],
+        // 大会ページに別の置き場の速報（Hy-Tek の目次）へのリンクがあれば、大会の期間中はヘッドレス Chrome で読む。
+        // 1 ページごとの待ち時間（ミリ秒）。
+        'browser_delay_ms' => 1000,
         // 新しく投入した大会の出典の証拠（スクショ）を撮るか。ヘッドレス Chrome が無ければ自動で撮らない。
         'evidence' => true,
         // Web から裏で起動するときの PHP CLI。共有ホスティングでは php のパスが違うことがある。

@@ -11,7 +11,7 @@ use RuntimeException;
  *
  * 相手は小さな速報置き場なので、1 リクエストごとに間を空ける（既定 0.3 秒）。
  */
-final class PortalClient
+final class PortalClient implements PageClient
 {
     private float $lastRequestAt = 0.0;
     private int $requests = 0;

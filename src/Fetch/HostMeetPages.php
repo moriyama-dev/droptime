@@ -154,6 +154,68 @@ final class HostMeetPages
     }
 
     /**
+     * 大会ページから、別のサイトに置かれた速報（Hy-Tek の「<フォルダ>/index.htm」か「evtindex.htm」）へのリンクを集める。
+     *
+     * @return list<string>
+     */
+    public static function liveResultLinks(string $html, string $pageUrl): array
+    {
+        $host = strtolower((string) parse_url($pageUrl, PHP_URL_HOST));
+        $links = [];
+
+        foreach (self::hrefs($html) as $href) {
+            $parts = parse_url(trim($href));
+
+            if (!in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+                || strtolower((string) ($parts['host'] ?? '')) === $host
+                || preg_match('#^/[^/]+/(?:evt)?index\.html?$#i', (string) ($parts['path'] ?? '')) !== 1) {
+                continue;
+            }
+
+            $links[$parts['scheme'] . '://' . $parts['host'] . $parts['path']] = true;
+        }
+
+        return array_keys($links);
+    }
+
+    /**
+     * 状態ファイルから、今読むべき速報の置き場（まだ終わっていない・終わって間もない大会）を返す。
+     *
+     * @param list<string> $skipHosts 別の仕組みで読んでいるサイト（速報サイトなど）
+     * @return list<array{base: string, folder: string, page: string}>
+     */
+    public static function liveFolders(string $stateFile, string $today, array $skipHosts = []): array
+    {
+        $state = is_file($stateFile) ? json_decode((string) file_get_contents($stateFile), true) : null;
+        $skip = array_map('strtolower', $skipHosts);
+        $found = [];
+
+        foreach ((array) ($state['meets'] ?? []) as $page => $meet) {
+            if (!is_array($meet) || in_array($meet['status'] ?? '', ['no_club', 'finished'], true)) {
+                continue;
+            }
+
+            $start = (string) ($meet['meet_start'] ?? '');
+            $end = (string) ($meet['meet_end'] ?? $start);
+
+            // 結果の差し替えに備え、終わった翌日までは読む。
+            if ($start === '' || $start > $today || date('Y-m-d', (int) strtotime($end . ' +1 day')) < $today) {
+                continue;
+            }
+
+            foreach ((array) ($meet['live'] ?? []) as $link) {
+                if (preg_match('#^(https?://([^/]+)/)([^/]+)/[^/]+$#i', (string) $link, $m) !== 1 || in_array(strtolower($m[2]), $skip, true)) {
+                    continue;
+                }
+
+                $found[$m[1] . $m[3]] = ['base' => $m[1], 'folder' => $m[3], 'page' => (string) $page];
+            }
+        }
+
+        return array_values($found);
+    }
+
+    /**
      * 大会ページの PDF へのリンク（同じサイトのもの）。
      *
      * @return list<string>
@@ -186,6 +248,9 @@ final class HostMeetPages
         if ($page['status'] !== 200) {
             return ['status' => 'failed', 'note' => "大会ページを読めませんでした（HTTP {$page['status']}）"];
         }
+
+        // 大会中の速報（Hy-Tek の目次）へのリンク。主催クラブが別の置き場に出すことがある。
+        $this->state['meets'][$pageUrl]['live'] = self::liveResultLinks($page['body'], $pageUrl);
 
         $programs = [];
 

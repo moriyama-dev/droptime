@@ -43,12 +43,13 @@ final class LatestRecordsFetcher
      */
     public function __construct(
         private readonly Database $db,
-        private readonly PortalClient $client,
+        private readonly PageClient $client,
         private readonly string $stateFile,
         private readonly string $sourcesDir,
         private readonly string $clubCode,
         callable $log,
         private readonly ?\Closure $afterCommit = null,
+        private readonly bool $psychSheets = true,
     ) {
         $this->log = $log;
     }
@@ -87,39 +88,67 @@ final class LatestRecordsFetcher
                 continue;
             }
 
-            $entry = $this->state['folders'][$name] ?? null;
-            $summary['checked']++;
-
-            try {
-                $result = $this->process($folder, $entry, $onlyFolder !== null);
-            } catch (Throwable $e) {
-                $result = ['status' => 'failed', 'note' => $e->getMessage()];
-            }
-
-            $this->state['folders'][$name] = array_merge($entry ?? [], $result['state'] ?? [], [
-                'modified' => $folder['modified'],
-                // 中身が変わっていなければ、前回の判定（取り込み済み・対象外など）をそのまま残す。
-                'status' => $result['status'] === 'unchanged' ? ($entry['status'] ?? 'unchanged') : $result['status'],
-                'note' => $result['note'] ?? '',
-                'checked_at' => gmdate('Y-m-d\TH:i:s\Z'),
-            ]);
-            $this->saveState();
-
-            $label = rawurldecode($name);
-
-            match ($result['status']) {
-                'imported' => $summary['imported'][] = ['folder' => $label] + $result['import'],
-                'failed' => $summary['failed'][] = ['folder' => $label, 'note' => (string) ($result['note'] ?? '')],
-                'unchanged' => $summary['unchanged']++,
-                default => $summary['skipped'][] = ['folder' => $label, 'status' => $result['status'], 'note' => (string) ($result['note'] ?? '')],
-            };
-
-            ($this->log)(sprintf('  → %s: %s %s', $label, $result['status'], $result['note'] ?? ''));
+            $this->check($folder, $onlyFolder !== null, $summary);
         }
 
         $summary['requests'] = $this->client->requests();
 
         return $summary;
+    }
+
+    /**
+     * 速報サイトの一覧を読まずに、決まった 1 つの大会フォルダだけを確かめる。
+     * 主催クラブが自分の置き場に出す速報（フォルダの一覧が無い・読めない）に使う。
+     *
+     * @return array{checked: int, unchanged: int, imported: list<array<string, mixed>>,
+     *               skipped: list<array<string, string>>, failed: list<array<string, string>>, requests: int}
+     */
+    public function runFolder(string $folder): array
+    {
+        $this->loadState();
+        $this->state['seeded_at'] ??= gmdate('Y-m-d\TH:i:s\Z');
+        $summary = ['checked' => 0, 'unchanged' => 0, 'imported' => [], 'skipped' => [], 'failed' => [], 'requests' => 0];
+        $this->check(['folder' => $folder, 'modified' => ''], false, $summary);
+        $summary['requests'] = $this->client->requests();
+
+        return $summary;
+    }
+
+    /**
+     * @param array{folder: string, modified: string} $folder
+     * @param array<string, mixed>                    $summary
+     */
+    private function check(array $folder, bool $force, array &$summary): void
+    {
+        $name = $folder['folder'];
+        $entry = $this->state['folders'][$name] ?? null;
+        $summary['checked']++;
+
+        try {
+            $result = $this->process($folder, $entry, $force);
+        } catch (Throwable $e) {
+            $result = ['status' => 'failed', 'note' => $e->getMessage()];
+        }
+
+        $this->state['folders'][$name] = array_merge($entry ?? [], $result['state'] ?? [], [
+            'modified' => $folder['modified'],
+            // 中身が変わっていなければ、前回の判定（取り込み済み・対象外など）をそのまま残す。
+            'status' => $result['status'] === 'unchanged' ? ($entry['status'] ?? 'unchanged') : $result['status'],
+            'note' => $result['note'] ?? '',
+            'checked_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        ]);
+        $this->saveState();
+
+        $label = rawurldecode($name);
+
+        match ($result['status']) {
+            'imported' => $summary['imported'][] = ['folder' => $label] + $result['import'],
+            'failed' => $summary['failed'][] = ['folder' => $label, 'note' => (string) ($result['note'] ?? '')],
+            'unchanged' => $summary['unchanged']++,
+            default => $summary['skipped'][] = ['folder' => $label, 'status' => $result['status'], 'note' => (string) ($result['note'] ?? '')],
+        };
+
+        ($this->log)(sprintf('  → %s: %s %s', $label, $result['status'], $result['note'] ?? ''));
     }
 
     /**
@@ -210,7 +239,7 @@ final class LatestRecordsFetcher
             if (PortalPages::isResultsPage($response['body'])) {
                 $resultsFiles[] = $work . '/' . $page;
                 $clubFound = $clubFound || PortalPages::mentionsClub($response['body'], $this->clubCode);
-            } elseif (PortalPages::isPsychSheet($response['body'])) {
+            } elseif ($this->psychSheets && PortalPages::isPsychSheet($response['body'])) {
                 $psychFiles[] = $work . '/' . $page;
                 $clubFound = $clubFound || PortalPages::mentionsClub($response['body'], $this->clubCode);
             }

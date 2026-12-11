@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use DropTime\Fetch\HostMeetPages;
+use DropTime\Fetch\MeetImport;
 use DropTime\Parser\HyTek\HyTekMeetProgramParser;
 use DropTime\Repository\RacePlanRepository;
 use DropTime\Tests\Assert;
@@ -86,5 +87,41 @@ return [
         Assert::same('running', RacePlanRepository::officialPlan('2026-12-11 16:43:00', '2026-12-11 16:50:00', '2026-12-11')['status']);
         Assert::same('done', RacePlanRepository::officialPlan('2026-12-11 16:43:00', '2026-12-11 17:20:00', '2026-12-11')['status']);
         Assert::false(RacePlanRepository::officialPlan('2026-12-12 14:37:00', '2026-12-11 16:00:00', '2026-12-11')['is_today']);
+    },
+    '大会ページから、別の置き場の速報へのリンクを拾う' => static function () use ($meetPage): void {
+        Assert::same(
+            ['https://live.example/26Winter/index.htm'],
+            HostMeetPages::liveResultLinks($meetPage, 'https://www.gomotionapp.com/team/zorc/page/meets--events/winter-meet')
+        );
+    },
+    '速報を読むのは、大会の期間中と終わった翌日まで' => static function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'hostpages');
+        file_put_contents($file, json_encode(['meets' => [
+            'https://a.example/team/zorc/page/x/winter' => [
+                'status' => 'unchanged', 'meet_start' => '2026-12-11', 'meet_end' => '2026-12-13',
+                'live' => ['https://live.example/26Winter/index.htm', 'https://results.example/26Winter/evtindex.htm'],
+            ],
+            'https://a.example/team/zorc/page/x/other' => [
+                'status' => 'no_club', 'meet_start' => '2026-12-11', 'meet_end' => '2026-12-13',
+                'live' => ['https://live.example/26Other/index.htm'],
+            ],
+        ]]));
+
+        try {
+            $expected = [['base' => 'https://live.example/', 'folder' => '26Winter', 'page' => 'https://a.example/team/zorc/page/x/winter']];
+            Assert::same($expected, HostMeetPages::liveFolders($file, '2026-12-11', ['results.example']));
+            Assert::same($expected, HostMeetPages::liveFolders($file, '2026-12-14', ['results.example']));
+            Assert::same([], HostMeetPages::liveFolders($file, '2026-12-15', ['results.example']), '終わって 2 日目からは読まない');
+            Assert::same([], HostMeetPages::liveFolders($file, '2026-12-10', ['results.example']), '始まる前は読まない');
+        } finally {
+            unlink($file);
+        }
+    },
+    '日付つきの大会名も、同じ大会として扱う' => static function (): void {
+        Assert::true(MeetImport::namesMatch('Winter Meet', 'Winter Meet Dec 11 -13, 2026'));
+        Assert::true(MeetImport::namesMatch('Zorro Winter Meet - 2026', 'Zorro Winter Meet'));
+        Assert::false(MeetImport::namesMatch('Winter Meet', 'Winter Meeting'), '語の途中で切れるものは別の大会');
+        Assert::false(MeetImport::namesMatch('Meet', 'Meet Two'), '短すぎる名前では決めない');
+        Assert::false(MeetImport::namesMatch('Spring Meet', 'Winter Meet'));
     },
 ];

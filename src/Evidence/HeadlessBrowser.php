@@ -24,6 +24,8 @@ final class HeadlessBrowser
     private $socket = null;
     private string $profileDir;
     private int $nextId = 1;
+    /** readPage() が使い回すタブ。 */
+    private ?string $readSession = null;
     /** @var list<array<string,mixed>> 受信済みで未処理のイベント */
     private array $events = [];
 
@@ -127,8 +129,67 @@ final class HeadlessBrowser
         ];
     }
 
+    /**
+     * ページを開いて、HTML・HTTP の状態・Last-Modified を返す（撮影はしない）。タブは使い回す。
+     * 関門のページ（JavaScript がクッキーを作って本来のページへ進む）は、本来のページに着くまで待つ。
+     *
+     * @return array{status: int, body: string, last_modified: ?string}
+     */
+    public function readPage(string $url, float $timeout = 30.0): array
+    {
+        $this->start();
+
+        if ($this->readSession === null) {
+            $target = $this->call('Target.createTarget', ['url' => 'about:blank']);
+            $attached = $this->call('Target.attachToTarget', ['targetId' => $target['targetId'], 'flatten' => true]);
+            $this->readSession = (string) $attached['sessionId'];
+            $this->call('Page.enable', [], $this->readSession);
+            $this->call('Network.enable', [], $this->readSession);
+        }
+
+        $session = $this->readSession;
+        $eval = fn (string $expr): mixed => $this->call('Runtime.evaluate', ['expression' => $expr, 'returnByValue' => true], $session)['result']['value'] ?? null;
+        $deadline = microtime(true) + $timeout;
+        $status = 0;
+        $lastModified = null;
+        $html = '';
+
+        // 関門のページ → 本来のページ、と最大 3 回まで進むのを待つ。
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $this->events = [];
+            $this->call('Page.navigate', ['url' => $url], $session);
+            $this->waitForEvent('Page.loadEventFired', $session, max(1.0, $deadline - microtime(true)));
+            usleep(300_000);
+
+            foreach ($this->events as $event) {
+                if (($event['method'] ?? '') === 'Network.responseReceived' && ($event['params']['type'] ?? '') === 'Document') {
+                    $status = (int) $event['params']['response']['status'];
+                    $lastModified = null;
+
+                    foreach ((array) $event['params']['response']['headers'] as $name => $value) {
+                        if (strcasecmp((string) $name, 'Last-Modified') === 0) {
+                            $lastModified = (string) $value;
+                        }
+                    }
+                }
+            }
+
+            $html = (string) $eval('document.documentElement.outerHTML');
+
+            if (!str_contains($html, 'slowAES.decrypt') || microtime(true) > $deadline) {
+                break;
+            }
+
+            usleep(1_000_000); // 関門がクッキーを作って進むのを待ってから、もう一度開く。
+        }
+
+        return ['status' => $status, 'body' => $html, 'last_modified' => $lastModified];
+    }
+
     public function close(): void
     {
+        $this->readSession = null;
+
         if ($this->socket !== null) {
             @fclose($this->socket);
             $this->socket = null;
