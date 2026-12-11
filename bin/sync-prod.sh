@@ -6,7 +6,8 @@
 #   bin/sync-prod.sh --force    変わっていなくても運ぶ
 #
 # 大会データの正は常時起動 VM（2026-12-11 から。それまでは開発用 VM）。取得・取り込みはそこで行い、本番はその写しになる
-# （本番の管理画面で取り込んだものは、次の同期で常時起動 VM の内容に置き換わる）。開発用 VM からは動かさない。
+# （本番の管理画面には取り込み・統合を置かない。本番で変えても次の同期で戻るため）。開発用 VM からは動かさない。
+# 取得の結果とログも、取得が終わるたびに本番へ写す（管理画面の「記録の自動取得」に出る）。
 # 運ぶ前に本番の DB をバックアップする（bin/backup.php・7 世代）。
 # コードは運ばない（コードの反映は deploy/dreamhost/deploy.sh）。
 #
@@ -31,6 +32,16 @@ flock -n 9 || exit 0
 # 「最新の記録を取得」が動いている最中は、途中の状態を運ばないよう次の回に回す
 if [ -e var/fetch/run.lock ] && ! flock -n var/fetch/run.lock true; then
   exit 0
+fi
+
+# 取得の結果とログ（var/fetch/status.json・last.log）を本番へ写す。本番の管理画面の「記録の自動取得」に出る。
+# 大会データが変わっていなくても、取得が終わるたびに写す（常時起動 VM が動いていることを携帯から確かめられるように）。
+if [ -f var/fetch/status.json ] && [ var/fetch/status.json -nt "$STATE/fetch-status.sent" ]; then
+  if rsync -a var/fetch/status.json var/fetch/last.log "$DH_SSH:$DH_DIR/var/fetch/" >> "$LOG" 2>&1; then
+    touch "$STATE/fetch-status.sent"
+  else
+    log "取得の結果を本番へ写せませんでした。次の回にやり直します"
+  fi
 fi
 
 TMP="$(mktemp -d)"

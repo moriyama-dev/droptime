@@ -54,22 +54,10 @@ T=$(token $B/admin/login)
 check "正しい管理合言葉は 302" 302 "$(code -X POST -d "_token=$T&passphrase=$DROPTIME_ADMIN_PASS" $B/admin/login)"
 check "管理画面が 200" 200 "$(code $B/admin)"
 
-echo "7. 取り込みフロー（HTML アップロード → 確認 → 破棄）"
-TMPHTML=$(mktemp --suffix=.html)
-printf '<html><body><pre>Event 1  Girls 50 Free\nLane 4  Test Line</pre></body></html>' > $TMPHTML
-T=$(token $B/admin)
-IMPORT_URL=$(curl -s -o /dev/null -w '%{redirect_url}' -b $J -c $J -F "_token=$T" -F "file=@$TMPHTML;type=text/html" $B/admin/imports)
-echo "$IMPORT_URL" | grep -q '/admin/imports/[0-9]*$' && { echo "  OK   アップロード後に確認画面へ飛ぶ"; pass=$((pass+1)); } || { echo "  NG   確認画面へ飛ばない ($IMPORT_URL)"; fail=$((fail+1)); }
-check "確認画面が 200" 200 "$(code $IMPORT_URL)"
-PAGE=$(curl -s -H "Accept-Language: ja" -b $J -c $J $IMPORT_URL)
-echo "$PAGE" | grep -q '認識できた件数' && { echo "  OK   件数の要約が出る"; pass=$((pass+1)); } || { echo "  NG   件数の要約が無い"; fail=$((fail+1)); }
-echo "$PAGE" | grep -q '未認識の行' && { echo "  OK   未認識行の一覧が出る"; pass=$((pass+1)); } || { echo "  NG   未認識行が無い"; fail=$((fail+1)); }
-T=$(token $IMPORT_URL)
-check "再パースは 302" 302 "$(code -X POST -d "_token=$T" $IMPORT_URL/reparse)"
-T=$(token $IMPORT_URL)
-check "破棄は 302" 302 "$(code -X POST -d "_token=$T" $IMPORT_URL/discard)"
-curl -s -H "Accept-Language: ja" -b $J -c $J $IMPORT_URL | grep -q 'discarded' && { echo "  OK   破棄済みになる"; pass=$((pass+1)); } || { echo "  NG   破棄済みにならない"; fail=$((fail+1)); }
-rm -f $TMPHTML
+echo "7. 取り込み・統合は管理画面に無い（大会データの正は常時起動 VM）"
+check "取り込みの送信先は無い（404）" 404 "$(code -X POST $B/admin/imports)"
+check "統合の画面は無い（404）" 404 "$(code $B/admin/merges)"
+check "取得の様子は見られる" 200 "$(code $B/admin/fetch)"
 
 echo "8. ログアウト"
 T=$(token $B/)

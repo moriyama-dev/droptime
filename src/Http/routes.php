@@ -75,17 +75,9 @@ return [
     ['POST', '/admin/login', [AuthController::class, 'adminSubmit'], Access::PARENT, 'admin.login.submit'],
 
     ['GET', '/admin', [AdminController::class, 'index'], Access::ADMIN, 'admin.home'],
-    ['POST', '/admin/imports', [AdminController::class, 'upload'], Access::ADMIN, 'admin.imports.upload'],
-    ['GET', '/admin/imports/{import}', [AdminController::class, 'importShow'], Access::ADMIN, 'admin.imports.show'],
-    ['POST', '/admin/imports/{import}/commit', [AdminController::class, 'importCommit'], Access::ADMIN, 'admin.imports.commit'],
-    ['POST', '/admin/imports/{import}/discard', [AdminController::class, 'importDiscard'], Access::ADMIN, 'admin.imports.discard'],
-    ['POST', '/admin/imports/{import}/reparse', [AdminController::class, 'importReparse'], Access::ADMIN, 'admin.imports.reparse'],
-    ['POST', '/admin/fetch', [AdminController::class, 'fetchStart'], Access::ADMIN, 'admin.fetch.start'],
+    // 大会データの正は常時起動 VM。本番での取り込み・取得・選手の統合は次の同期で戻るので、管理画面には置かない（2026-12-11）。
+    // ここでは常時起動 VM から届いた取得の結果とログを見るだけ。
     ['GET', '/admin/fetch', [AdminController::class, 'fetchShow'], Access::ADMIN, 'admin.fetch'],
-    ['GET', '/admin/merges', [AdminController::class, 'merges'], Access::ADMIN, 'admin.merges'],
-    ['POST', '/admin/merges/candidates/{candidate}/merge', [AdminController::class, 'mergeCommit'], Access::ADMIN, 'admin.merges.commit'],
-    ['POST', '/admin/merges/candidates/{candidate}/dismiss', [AdminController::class, 'mergeDismiss'], Access::ADMIN, 'admin.merges.dismiss'],
-    ['POST', '/admin/merges/{merge}/undo', [AdminController::class, 'mergeUndo'], Access::ADMIN, 'admin.merges.undo'],
 
     // 届いたご意見の一覧と、届いたことを携帯へ知らせる端末の切り替え。
     ['GET', '/admin/feedback', [AdminFeedbackController::class, 'index'], Access::ADMIN, 'admin.feedback'],

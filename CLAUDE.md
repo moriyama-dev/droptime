@@ -84,7 +84,11 @@ git config core.hooksPath .githooks
 - 開発用 VM を起動したら、最初に `bin/pull-from-worker.sh` で大会データ・取得の状態・原本・出典の証拠を引き戻す。
   開発用 VM で取り込んだ・統合したデータは、次の引き戻しで常時起動 VM の内容に置き換わる。
   常時起動 VM のデータを直したいときは、常時起動 VM で `bin/` のスクリプトを動かす。
-- 本番の管理画面で取り込んだデータは、次の同期で常時起動 VM の内容に置き換わる。
+- 本番の管理画面には、大会データを変える機能（取り込み・取得の開始・選手の統合）を置かない（2026-12-11 Yoshi の指示で外した）。
+  本番で変えても次の同期で常時起動 VM の内容に戻るため。取り込みは常時起動 VM で `bin/import-hytek.php`（`--commit <番号>` で投入）・
+  `bin/import-manual.php`、統合は常時起動 VM で `MergeService` を使う。管理画面には取得の結果とログだけを出す（同期が写す）。
+- バックアップの保存の中心は本番（DreamHost の `var/backups/`・Web から届かない）。毎日の DB（30 世代・本番の cron
+  「# droptime-backup-daily」）と、常時起動 VM にしか無いファイル（常時起動 VM の cron「# droptime-backup-files」→ `var/backups/worker/`）。
 - コードの反映は `DH_SSH=droptime-prod DH_DIR=droptime.takumi.ca deploy/dreamhost/deploy.sh --apply`。
   反映の前に常時起動 VM からデータを引き戻し（見張りが新しい選手の名前も見られるように）、反映の後に常時起動 VM のコードを
   `git pull` とマイグレーションで揃える。**先に GitHub へ push してから反映する**（常時起動 VM は GitHub から取る）。

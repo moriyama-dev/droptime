@@ -27,12 +27,6 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
 <section class="panel">
     <?= $view->partial('admin/_fetch-summary', ['status' => $status, 'running' => $running]) ?>
 
-    <?php if (!$running) : ?>
-        <form method="post" action="<?= $view->url('admin.fetch.start') ?>">
-            <?= DropTime\Http\Csrf::field() ?>
-            <button type="submit" class="button"><?= $t('fetch.button_again') ?></button>
-        </form>
-    <?php endif; ?>
 </section>
 
 <?php if ($log !== []) : ?>

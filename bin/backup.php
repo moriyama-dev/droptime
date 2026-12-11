@@ -7,6 +7,11 @@ declare(strict_types=1);
  *
  *   php bin/backup.php          mysqldump があればそれを使い、無ければ PHP で書き出す
  *   php bin/backup.php --php    常に PHP 版で書き出す（本番に mysqldump が無い場合の確認用）
+ *   php bin/backup.php --dir=var/backups/daily --keep=30
+ *                               保存先と残す世代数を変える（本番の毎日のバックアップ・cron「# droptime-backup-daily」）。
+ *                               同期・反映の前のバックアップ（var/backups・7 世代）とは別の場所に、別の世代数で残す。
+ *
+ * 保存先は Web から届かない var/ の下（公開しているのは public/ だけ）。ファイルは本人だけが読める権限（0600）にする。
  *
  * 出力は gzip 圧縮した SQL。復元は次のとおり。
  *   gunzip -c droptime-YYYY-MM-DD-HHMMSS.sql.gz | mysql -u USER -p DBNAME
@@ -25,8 +30,26 @@ use DropTime\Support\Config;
 $config = Config::load(APP_ROOT . '/config/config.php');
 date_default_timezone_set($config->string('app.timezone', 'America/Toronto'));
 
+// 書き出しの途中のファイル（圧縮前の SQL）も、ほかの利用者から読めないようにする。
+umask(0077);
+
 $directory = $config->string('paths.backups', APP_ROOT . '/var/backups');
-$forcePhp = ($argv[1] ?? '') === '--php';
+$keep = $config->int('backup.keep', 7);
+$forcePhp = false;
+
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--php') {
+        $forcePhp = true;
+    } elseif (str_starts_with($argument, '--dir=') && substr($argument, 6) !== '') {
+        $directory = substr($argument, 6);
+        $directory = str_starts_with($directory, '/') ? $directory : APP_ROOT . '/' . $directory;
+    } elseif (str_starts_with($argument, '--keep=') && (int) substr($argument, 7) > 0) {
+        $keep = (int) substr($argument, 7);
+    } else {
+        fwrite(STDERR, "使い方: php bin/backup.php [--php] [--dir=保存先] [--keep=世代数]\n");
+        exit(1);
+    }
+}
 
 if (!is_dir($directory) && !mkdir($directory, 0770, true) && !is_dir($directory)) {
     fwrite(STDERR, "バックアップ先を作成できません: {$directory}\n");
@@ -51,10 +74,11 @@ try {
 
     gzipFile($plainPath, $finalPath);
     unlink($plainPath);
+    chmod($finalPath, 0600);
 
     printf("%s で書き出しました: %s (%d バイト)\n", $method, basename($finalPath), (int) filesize($finalPath));
 
-    rotate($directory, $config->int('backup.keep', 7));
+    rotate($directory, $keep);
 } catch (Throwable $e) {
     fwrite(STDERR, 'エラー: ' . $e->getMessage() . "\n");
 

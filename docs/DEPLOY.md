@@ -69,18 +69,27 @@ php bin/check-prod.php     # 全項目 OK になるまで公開しない
 4. `https://ドメイン/config/config.php` → 404 か 403（**200 になったら公開を止めて構成を見直す**）
 5. `https://ドメイン/var/logs/` → 403
 6. 合言葉でログイン → 空のトップが出る
-7. `/admin` → 管理の合言葉 → 管理画面 → PDF を 1 つアップロードして確認画面まで進む
+7. `/admin` → 管理の合言葉 → 管理画面のトップと「記録の自動取得」が出る
 
-## 6. バックアップの cron
+## 6. バックアップ
 
-パネルの「Cron ジョブ」で毎日 1 回:
+データの保存の中心は本番（DreamHost）に置く（2026-12-11 Yoshi の方針）。置き場所はどれも `var/backups/` の下で、
+Web から届かない（公開しているのは `public/` だけ）。ファイルは本人だけが読める権限（0600）。
+
+| 何を | どこへ | いつ・何世代 | 誰が |
+|---|---|---|---|
+| 本番の DB 全部（大会データ＋利用者のデータ） | 本番 `var/backups/daily/` | 毎日 1 時（太平洋時間＝トロント 4 時）・30 世代 | 本番の cron「# droptime-backup-daily」 |
+| 本番の DB 全部 | 本番 `var/backups/` | 同期・反映の直前・7 世代 | `bin/sync-prod.sh`・`deploy.sh` |
+| 常時起動 VM にしか無いファイル（原本・取り込んだファイル・取得の状態） | 本番 `var/backups/worker/` | 毎日 4 時半（トロント）・消さずに足していく | 常時起動 VM の cron「# droptime-backup-files」（`bin/backup-worker-files.sh`） |
 
 ```bash
-cd $HOME/droptime && /usr/local/bin/php bin/backup.php >> var/logs/backup.log 2>&1
+# 本番の cron（crontab -e。DreamHost の cron は太平洋時間）
+0 1 * * * cd /home/droptime/droptime.takumi.ca && /usr/bin/php bin/backup.php --dir=var/backups/daily --keep=30 >> var/logs/backup-daily.log 2>&1 # droptime-backup-daily
+# 常時起動 VM の cron（トロント時間）
+30 4 * * * /home/yoshi/droptime/bin/backup-worker-files.sh >/dev/null 2>&1 # droptime-backup-files
 ```
 
-- `php` のパスは `which php` で確認（パネルの PHP と別なことがある）
-- 7 世代保持は `backup.php` が自動で行う
+- 常時起動 VM の DB は本番の大会データと同じもの（同期で運ぶ）なので、本番の毎日のバックアップに含まれる
 - `mysqldump` が無いサーバーでは `php bin/backup.php --php` に変える
 
 月に 1 回は `var/backups/` の最新ファイルを手元にもダウンロードしておく
@@ -116,7 +125,9 @@ DH_SSH=USER@server deploy/dreamhost/deploy.sh --apply --data  # 初回のみ: �
 
 **常時起動 VM**（ssh の Host 名 `droptime-worker`）の cron から 10 分ごとに動き、大会データ（と出典の証拠）が変わっていれば、
 本番の DB をバックアップしてから `transfer-data.php import --replace` で入れ替える。変わっていなければ何もしない。
-ログは `var/logs/sync-prod.log`。大会データの正は常時起動 VM なので、本番の管理画面で取り込んだ分は次の同期で上書きされる。
+ログは `var/logs/sync-prod.log`。大会データの正は常時起動 VM なので、本番の管理画面には取り込み・取得の開始・選手の統合を置かない
+（2026-12-11 に外した。本番で変えても次の同期で戻るため）。取得の結果とログ（`var/fetch/status.json`・`last.log`）は、
+取得が終わるたびに同期が本番へ写し、管理画面の「記録の自動取得」に出る。
 2026-12-11 までは開発用 VM で動いていた。開発用 VM は必要なときだけ起動するため、移した（開発用 VM の cron は止めてある）。
 
 ```bash
@@ -155,7 +166,7 @@ php bin/live-progress.php --force        # 今すぐ確かめる（結果を画�
 | 500 が出る | `var/logs/app-日付.log`（画面には詳細を出さない設計） |
 | セットアップ画面が出る | `config/config.php` が無い・読めない |
 | DB 接続エラー | config の `db.*`、パネルの DB ホスト名 |
-| 取り込みが失敗する | 管理画面の取り込み詳細 → 失敗理由が出る。元ファイルは `var/uploads/` に残っている |
+| 取り込みが失敗する | 常時起動 VM で `bin/import-hytek.php` の出力 → 失敗理由が出る。元ファイルは `var/uploads/` に残っている |
 
 復元は「空の DB にバックアップ SQL を流す → コード再配置 → check-prod」。
 
@@ -163,6 +174,6 @@ php bin/live-progress.php --force        # 今すぐ確かめる（結果を画�
 
 - 合言葉は保護者への連絡手段（LINE 等）で共有。漏れた気配があれば
   `bin/hash-password.php` で作り直して `config.php` を差し替えるだけ（全員再ログイン）
-- 大会のたび: ヒートシート PDF を管理画面から取り込み → 確認 → 投入。
-  結果 PDF が出たら同様に取り込み
-- 選手の統合候補が溜まったら管理画面の「選手の統合」で判定
+- 大会のたび: 結果とヒートシートは常時起動 VM が自動で取り込む。メールで届いた PDF などは、常時起動 VM で
+  `bin/import-hytek.php <PDF>` → 内容を確かめて `--commit <番号>`
+- 選手の統合は常時起動 VM で行う（`src/Matching/MergeService.php`。本番の管理画面の統合の画面は外した）

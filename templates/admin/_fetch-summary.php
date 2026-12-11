@@ -53,7 +53,4 @@ $local = static function (?string $iso): string {
         <p class="alert alert--error"><?= $e($item['folder']) ?>: <?= $e($item['note']) ?></p>
     <?php endforeach; ?>
 
-    <?php if ((int) ($status['pending_merges'] ?? 0) > 0) : ?>
-        <p class="panel__note"><?= $t('fetch.merges', (int) $status['pending_merges']) ?> <a href="<?= $view->url('admin.merges') ?>"><?= $t('admin.merge_go') ?></a></p>
-    <?php endif; ?>
 <?php endif; ?>
