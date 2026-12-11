@@ -3899,3 +3899,188 @@ body.has-tabbar {
     justify-content: space-between;
     gap: 8px;
 }
+
+/* ── 設定: ジャンル分けと追従する目次（スクロールスパイ） ───────────
+ * 携帯では上に追従する横並びの目次、広い画面では左に追従する縦の目次。
+ * 今見ているジャンルの下に色の帯（indicator）が滑って動く（app.js の [data-spy-nav]）。
+ * JavaScript が無いときは、ふつうのページ内リンクの並びになる。
+ */
+
+.main:has(.settings-layout) { max-width: 760px; }
+
+.settings-nav {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: 4;
+    margin: 0 -16px 4px;
+    padding: 8px 0;
+    background: rgba(13, 27, 36, 0.9);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--dt-border);
+    /* ホーム画面から開いたとき、時計の帯の下で文字が透けないよう、上を同じ色でふさぐ。 */
+    box-shadow: 0 calc(-1 * env(safe-area-inset-top)) 0 var(--dt-bg);
+}
+
+.settings-nav__track {
+    position: relative;
+    overflow-x: auto;
+    padding: 0 16px;
+    scrollbar-width: none;
+}
+.settings-nav__track::-webkit-scrollbar { display: none; }
+
+.settings-nav__list {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.settings-nav__list > li { flex: 1 0 auto; }
+
+.settings-nav__link {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--dt-border);
+    border-radius: 999px;
+    color: var(--dt-text-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.25s ease, border-color 0.25s ease;
+}
+.settings-nav__link:hover { color: var(--dt-text); }
+.settings-nav__link:focus-visible { outline: 2px solid var(--dt-accent); outline-offset: 2px; }
+
+/* JavaScript が動くときは、帯が今のジャンルの後ろへ滑ってくる。 */
+.settings-nav.is-spy .settings-nav__link { border-color: transparent; }
+.settings-nav.is-spy .settings-nav__link.is-active { color: #06202a; }
+
+.settings-nav__indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-radius: 999px;
+    background: var(--dt-accent);
+    box-shadow: 0 4px 18px rgba(0, 194, 168, 0.35);
+    opacity: 0;
+    pointer-events: none;
+}
+.settings-nav.is-spy .settings-nav__indicator { opacity: 1; }
+.settings-nav.is-ready .settings-nav__indicator {
+    transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15),
+                width 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15),
+                height 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
+.settings-nav.is-spy .settings-nav__link.is-active .settings-icon { box-shadow: 0 0 0 2px rgba(6, 32, 42, 0.35); }
+
+/* ジャンルの色つきアイコン（iPhone の設定のように、色でジャンルを見分けられるように）。 */
+.settings-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    color: #fff;
+}
+.settings-icon svg { width: 22px; height: 22px; fill: currentColor; }
+.settings-icon--small { width: 24px; height: 24px; border-radius: 7px; }
+.settings-icon--small svg { width: 15px; height: 15px; }
+.settings-icon--account { background: var(--dt-accent); color: #06202a; }
+.settings-icon--display { background: #4f8cff; }
+.settings-icon--howto { background: var(--dt-gold); color: #3a2a00; }
+.settings-icon--feedback { background: #ff6f9c; }
+
+.settings-group {
+    scroll-margin-top: calc(72px + env(safe-area-inset-top));
+    padding-top: 20px;
+}
+.settings-group + .settings-group {
+    margin-top: 12px;
+    border-top: 1px solid var(--dt-border);
+}
+
+.settings-group__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 0;
+}
+.settings-group__text { display: flex; flex-direction: column; min-width: 0; }
+.settings-group__title { font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
+.settings-group__desc { color: var(--dt-text-muted); font-size: 0.85rem; line-height: 1.4; }
+
+.settings-group .panel { margin: 14px 0; }
+
+/* 今見ているジャンルの見出しのアイコンを、少し弾ませて知らせる。 */
+.settings-group.is-current .settings-group__head .settings-icon {
+    animation: settings-pop 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.3);
+}
+@keyframes settings-pop {
+    0% { transform: scale(0.8); }
+    60% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-nav.is-ready .settings-nav__indicator { transition: none; }
+    .settings-group.is-current .settings-group__head .settings-icon { animation: none; }
+}
+
+/* 広い画面: 左に縦の目次、右に中身。 */
+@media (min-width: 960px) {
+    .main:has(.settings-layout) { max-width: 1040px; }
+
+    .settings-layout {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 40px;
+        align-items: start;
+    }
+
+    .settings-nav {
+        top: 24px;
+        margin: 20px 0 0;
+        padding: 0;
+        background: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        border: 0;
+        box-shadow: none;
+    }
+    .settings-nav__track { overflow: visible; padding: 0; }
+    .settings-nav__list { flex-direction: column; gap: 4px; }
+    .settings-nav__link {
+        justify-content: flex-start;
+        gap: 12px;
+        min-height: 48px;
+        padding: 0 14px;
+        border-radius: 12px;
+        font-size: 0.98rem;
+    }
+    .settings-nav__indicator { border-radius: 12px; }
+    .settings-nav__link .settings-icon--small { width: 28px; height: 28px; border-radius: 8px; }
+    .settings-nav__link .settings-icon--small svg { width: 17px; height: 17px; }
+
+    .settings-group { scroll-margin-top: 16px; }
+    .settings-group:first-child { padding-top: 12px; }
+}
+
+/* 携帯の幅では、4 つのジャンルが 1 行に収まるよう、目次のアイコンを外して詰める。 */
+@media (max-width: 479px) {
+    .settings-nav__list { gap: 4px; }
+    .settings-nav__link { padding: 0 10px; font-size: 0.88rem; }
+    .settings-nav__link .settings-icon { display: none; }
+}

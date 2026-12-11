@@ -1115,3 +1115,153 @@
         start();
     }
 })();
+
+/*
+ * 設定のスクロールスパイ（templates/parent/settings.php）。
+ * 画面の上から 3 割ほどの線を越えたジャンルを「今見ているジャンル」とし、目次の帯をそこへ滑らせる。
+ * 携帯の横並びの目次は、今のジャンルが見えるよう横にも送る。いちばん下まで来たら最後のジャンルにする。
+ * 目次を押したときは、スクロールが終わるまで帯を押したジャンルに留める（途中のジャンルで光らない）。
+ */
+(function () {
+    'use strict';
+
+    function start() {
+        var nav = document.querySelector('[data-spy-nav]');
+
+        if (!nav || !window.requestAnimationFrame) {
+            return;
+        }
+
+        var track = nav.querySelector('.settings-nav__track');
+        var indicator = nav.querySelector('[data-spy-indicator]');
+        var links = Array.prototype.slice.call(nav.querySelectorAll('[data-spy-link]'));
+        var sections = links.map(function (link) {
+            return document.getElementById(link.getAttribute('data-spy-link'));
+        });
+
+        if (!track || !indicator || sections.indexOf(null) !== -1 || sections.length === 0) {
+            return;
+        }
+
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var current = -1;
+        var lockUntil = 0;
+        var ticking = false;
+
+        nav.classList.add('is-spy');
+
+        function place() {
+            var link = links[current];
+
+            if (!link) {
+                return;
+            }
+
+            indicator.style.width = link.offsetWidth + 'px';
+            indicator.style.height = link.offsetHeight + 'px';
+            indicator.style.transform = 'translate(' + link.offsetLeft + 'px, ' + link.offsetTop + 'px)';
+        }
+
+        function reveal(link) {
+            if (track.scrollWidth <= track.clientWidth + 1) {
+                return;
+            }
+
+            var left = link.offsetLeft - (track.clientWidth - link.offsetWidth) / 2;
+
+            if (track.scrollTo) {
+                track.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
+            } else {
+                track.scrollLeft = Math.max(0, left);
+            }
+        }
+
+        function activate(index) {
+            if (index === current) {
+                return;
+            }
+
+            current = index;
+            links.forEach(function (link, i) {
+                link.classList.toggle('is-active', i === index);
+
+                if (i === index) {
+                    link.setAttribute('aria-current', 'location');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
+            });
+            sections.forEach(function (section, i) {
+                section.classList.toggle('is-current', i === index);
+            });
+            place();
+            reveal(links[index]);
+        }
+
+        function pick() {
+            ticking = false;
+
+            if (Date.now() < lockUntil) {
+                return;
+            }
+
+            var navBottom = nav.getBoundingClientRect().bottom;
+            var line = Math.max(window.innerHeight * 0.3, navBottom + 24);
+            var index = 0;
+
+            sections.forEach(function (section, i) {
+                if (section.getBoundingClientRect().top <= line) {
+                    index = i;
+                }
+            });
+
+            var doc = document.documentElement;
+
+            if (window.innerHeight + window.pageYOffset >= doc.scrollHeight - 4) {
+                index = sections.length - 1;
+            }
+
+            activate(index);
+        }
+
+        function onScroll() {
+            if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(pick);
+            }
+        }
+
+        links.forEach(function (link, i) {
+            link.addEventListener('click', function () {
+                activate(i);
+                lockUntil = Date.now() + (reduce ? 100 : 1200);
+            });
+        });
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('scrollend', function () {
+            lockUntil = 0;
+            onScroll();
+        });
+        window.addEventListener('resize', function () {
+            place();
+            onScroll();
+        });
+        // 文字の読み込みで幅が変わることがあるので、読み終えたら置き直す。
+        window.addEventListener('load', place);
+
+        pick();
+        // 最初の位置は動かさずに置き、そのあとから帯を滑らせる。
+        window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+                nav.classList.add('is-ready');
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();

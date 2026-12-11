@@ -20,9 +20,53 @@ use DropTime\Support\View;
 $e = static fn (mixed $v): string => View::e($v);
 $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
 ?>
+<?php
+/*
+ * ページを 4 つのジャンル（ログイン・表示・使い方・ご意見）に分け、上に追従する目次を置く。
+ * 目次は今どのジャンルを見ているかを光らせる（スクロールスパイ。public/assets/app.js の [data-spy]）。
+ * JavaScript が無くても、目次はふつうのページ内リンクとして動く。
+ * アイコンは 24×24 の SVG の path。
+ */
+$groups = [
+    'account' => ['settings.group_account', 'M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3zm0 9a2 2 0 0 0-1 3.7V19h2v-2.3A2 2 0 0 0 12 13z'],
+    'display' => ['settings.group_display', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm6.9 6a8 8 0 0 0-3.8-3.4c.6 1 1 2.2 1.3 3.4h2.5zM12 4.1c-.8 1.1-1.5 2.4-1.9 3.9h3.8c-.4-1.5-1.1-2.8-1.9-3.9zM4.3 14h3.1a16 16 0 0 1 0-4H4.3a8 8 0 0 0 0 4zm.8 2a8 8 0 0 0 3.8 3.4c-.6-1-1-2.2-1.3-3.4H5.1zm2.5-8c.3-1.2.7-2.4 1.3-3.4A8 8 0 0 0 5.1 8h2.5zM12 19.9c.8-1.1 1.5-2.4 1.9-3.9h-3.8c.4 1.5 1.1 2.8 1.9 3.9zM14.3 14a14 14 0 0 0 0-4H9.7a14 14 0 0 0 0 4h4.6zm.8 5.4a8 8 0 0 0 3.8-3.4h-2.5c-.3 1.2-.7 2.4-1.3 3.4zm1.5-5.4h3.1a8 8 0 0 0 0-4h-3.1a16 16 0 0 1 0 4z'],
+    'howto' => ['settings.group_howto', 'M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2zm0 4v14h10V5H7zm4 15v1h2v-1h-2zm0-11h2v2h2v2h-2v2h-2v-2H9v-2h2V9z'],
+    'feedback' => ['settings.group_feedback', 'M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2zm3 5v2h10V8H7zm0 4v2h7v-2H7z'],
+];
+$groupHead = static function (string $id) use ($groups, $t): string {
+    [$key, $icon] = $groups[$id];
+
+    return '<header class="settings-group__head">'
+        . '<span class="settings-icon settings-icon--' . $id . '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' . $icon . '"/></svg></span>'
+        . '<span class="settings-group__text"><span class="settings-group__title" id="group-' . $id . '-title">' . $t($key) . '</span>'
+        . '<span class="settings-group__desc">' . $t($key . '_desc') . '</span></span>'
+        . '</header>';
+};
+?>
 <h1 class="page-title"><?= $t('settings.title') ?></h1>
 
-<section class="panel panel--highlight">
+<div class="settings-layout">
+<nav class="settings-nav" aria-label="<?= $t('settings.nav_label') ?>" data-spy-nav>
+    <div class="settings-nav__track">
+    <ul class="settings-nav__list">
+        <?php foreach ($groups as $id => [$key, $icon]) : ?>
+            <li>
+                <a class="settings-nav__link" href="#group-<?= $id ?>" data-spy-link="group-<?= $id ?>">
+                    <span class="settings-icon settings-icon--small settings-icon--<?= $id ?>" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="<?= $icon ?>"/></svg></span>
+                    <span class="settings-nav__label"><?= $t($key) ?></span>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <span class="settings-nav__indicator" aria-hidden="true" data-spy-indicator></span>
+    </div>
+</nav>
+
+<div class="settings-body">
+<section class="settings-group" id="group-account" aria-labelledby="group-account-title" data-spy>
+<?= $groupHead('account') ?>
+
+<section class="panel panel--highlight" id="passphrase">
     <h2 class="panel__title"><?= $t('settings.pass_title') ?></h2>
     <?php if ($sharePassphrase !== null) : ?>
         <p class="panel__note"><?= $t('settings.pass_lead') ?></p>
@@ -36,6 +80,19 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
         <p class="panel__note"><?= $t('settings.pass_unset') ?></p>
     <?php endif; ?>
 </section>
+
+<section class="panel" id="logout" aria-labelledby="logout-title">
+    <h2 class="panel__title" id="logout-title"><?= $t('common.logout') ?></h2>
+    <p class="panel__note"><?= $t('settings.logout_note') ?></p>
+    <form method="post" action="<?= $view->url('logout') ?>">
+        <?= Csrf::field() ?>
+        <button type="submit" class="button button--quiet"><?= $t('common.logout') ?></button>
+    </form>
+</section>
+</section>
+
+<section class="settings-group" id="group-display" aria-labelledby="group-display-title" data-spy>
+<?= $groupHead('display') ?>
 
 <?php
 /*
@@ -58,6 +115,11 @@ $languages = ['en' => 'English', 'ja' => '日本語', 'yue' => '廣東話'];
     </div>
     <p class="panel__note"><?= $t('settings.lang_note') ?></p>
 </section>
+
+</section>
+
+<section class="settings-group" id="group-howto" aria-labelledby="group-howto-title" data-spy>
+<?= $groupHead('howto') ?>
 
 <?php
 /*
@@ -106,6 +168,11 @@ $howtoImages = [
     <p class="panel__note"><?= $t('settings.ios_note') ?></p>
 </section>
 
+</section>
+
+<section class="settings-group" id="group-feedback" aria-labelledby="group-feedback-title" data-spy>
+<?= $groupHead('feedback') ?>
+
 <section class="panel" id="feedback" aria-labelledby="feedback-title">
     <h2 class="panel__title" id="feedback-title"><?= $t('feedback.title') ?></h2>
     <?php if ($flash !== null) : ?>
@@ -153,15 +220,9 @@ $howtoImages = [
         <button type="submit" class="button"><?= $t('feedback.send') ?></button>
     </form>
 </section>
-
-<section class="panel" id="logout" aria-labelledby="logout-title">
-    <h2 class="panel__title" id="logout-title"><?= $t('common.logout') ?></h2>
-    <p class="panel__note"><?= $t('settings.logout_note') ?></p>
-    <form method="post" action="<?= $view->url('logout') ?>">
-        <?= Csrf::field() ?>
-        <button type="submit" class="button button--quiet"><?= $t('common.logout') ?></button>
-    </form>
 </section>
+</div>
+</div>
 
 <?php // 管理画面への入口。子どもが迷い込まないよう、上部バーには置かず、いちばん下に控えめに置く（入るには管理者の合言葉が要る）。 ?>
 <nav class="footer-nav">
