@@ -146,7 +146,7 @@ final class Kernel
         $response = $controller->$action($request);
 
         // アプリを開き直したときにすぐ出せるよう、取っておいてよい画面に印を付ける（public/sw.js）。
-        if (LaunchCache::allows($route->access, $request->method, $response->status(), Preview::active(), TestClock::now() !== null)) {
+        if (!LaunchCache::skipped() && LaunchCache::allows($route->access, $request->method, $response->status(), Preview::active(), TestClock::now() !== null)) {
             $response->withHeader(LaunchCache::HEADER, '1');
         }
 

@@ -7,13 +7,17 @@ namespace DropTime\Http\Controllers;
 use DropTime\Http\Controller;
 use DropTime\Http\Flash;
 use DropTime\Http\LaunchCache;
+use DropTime\Http\LinkClaim;
 use DropTime\Http\LoginThrottle;
 use DropTime\Http\ProfileSession;
 use DropTime\Http\Request;
 use DropTime\Http\Response;
 use DropTime\Repository\FavoriteRepository;
+use DropTime\Repository\ProfileLinkRepository;
 use DropTime\Repository\SwimmerRepository;
 use DropTime\Support\Lang;
+use DropTime\Support\LinkToken;
+use DropTime\Support\QrCode;
 use DropTime\Support\TransferCode;
 
 /**
@@ -21,11 +25,18 @@ use DropTime\Support\TransferCode;
  *
  * お気に入りは「プロフィール」に紐づく。プロフィールはアカウントではなく、
  * 引き継ぎコードの SHA-256 だけを持つ軽い入れ物。
+ *
+ * 別の端末へ引き継ぐ方法は 2 つ。
+ * - 引き継ぎリンク（issueLink）: QR コードとコピー用のリンク。別の端末で開くと、合言葉もコードも入れずに
+ *   同じお気に入りで使い始められる（開く側は LinkController）。
+ * - 引き継ぎコード（issueCode・claim）: 10 文字のコードを、別の端末でログインしてから手で入力する。
  */
 final class FavoritesController extends Controller
 {
     /** 発行直後のコードを 1 回だけ表示するためのセッションキー。 */
     private const ISSUED_CODE_KEY = 'favorites.issued_code';
+    /** 作った直後の引き継ぎリンク（QR コード用・コピー用の合い札）を 1 回だけ表示するためのセッションキー。 */
+    private const ISSUED_LINK_KEY = 'favorites.issued_link';
     /** 1 人目を登録した直後に、次に見るところを 1 回だけ案内するためのセッションキー。 */
     private const FIRST_ADDED_KEY = 'favorites.first_added';
 
@@ -40,8 +51,14 @@ final class FavoritesController extends Controller
             : ['exact' => true, 'swimmers' => []];
 
         $issuedCode = $_SESSION[self::ISSUED_CODE_KEY] ?? null;
+        $issuedLink = $this->issuedLink($request, $_SESSION[self::ISSUED_LINK_KEY] ?? null);
         $firstAdded = ($_SESSION[self::FIRST_ADDED_KEY] ?? false) === true;
-        unset($_SESSION[self::ISSUED_CODE_KEY], $_SESSION[self::FIRST_ADDED_KEY]);
+        unset($_SESSION[self::ISSUED_CODE_KEY], $_SESSION[self::ISSUED_LINK_KEY], $_SESSION[self::FIRST_ADDED_KEY]);
+
+        // 1 回しか見せないコードやリンクが載った画面は、開き直したときに出す「前回の画面」として取っておかない。
+        if (is_string($issuedCode) || $issuedLink !== null) {
+            LaunchCache::skipThisResponse();
+        }
         $favoriteSwimmers = $profileId !== null ? $favorites->favoritesOf($profileId) : [];
 
         return $this->view('parent/favorites', [
@@ -54,6 +71,7 @@ final class FavoritesController extends Controller
             'searchResults' => $search['swimmers'],
             'searchExact' => $search['exact'],
             'issuedCode' => is_string($issuedCode) ? $issuedCode : null,
+            'issuedLink' => $issuedLink,
             'flash' => Flash::pull(),
         ]);
     }
@@ -168,7 +186,77 @@ final class FavoritesController extends Controller
     }
 
     /**
+     * 引き継ぎリンクを作る（QR コード用と、コピーして自分に送る用の 2 本）。
+     * 前に作って、まだ使っていないリンクは無効になる。合い札は保存されないため、この直後の 1 回しか表示できない。
+     */
+    public function issueLink(Request $request): Response
+    {
+        $favorites = $this->favorites();
+        $profileId = ProfileSession::currentId();
+
+        // 送るお気に入りが無ければ作らない（空の入れ物へ引き継いでも意味が無い）。
+        if ($profileId === null || !$favorites->profileExists($profileId) || $favorites->favoriteIdsOf($profileId) === []) {
+            Flash::error(Lang::t('fl.link_empty'));
+
+            return $this->redirectToRoute('favorites');
+        }
+
+        $_SESSION[self::ISSUED_LINK_KEY] = (new ProfileLinkRepository($this->context->db))->issue($profileId);
+        $favorites->touch($profileId);
+
+        return $this->redirectToRoute('favorites');
+    }
+
+    /**
+     * 作った直後のリンクを、画面に出す形（QR コードの SVG と、コピー用のアドレス）にする。
+     *
+     * @return array{qrSvg: ?string, url: string, qrMinutes: int, urlHours: int}|null
+     */
+    private function issuedLink(Request $request, mixed $tokens): ?array
+    {
+        if (!is_array($tokens)
+            || !is_string($tokens[LinkToken::KIND_QR] ?? null) || !LinkToken::isValid($tokens[LinkToken::KIND_QR])
+            || !is_string($tokens[LinkToken::KIND_URL] ?? null) || !LinkToken::isValid($tokens[LinkToken::KIND_URL])) {
+            return null;
+        }
+
+        try {
+            $qrSvg = QrCode::svg($this->linkUrl($request, $tokens[LinkToken::KIND_QR]), Lang::t('fav.link_qr_alt'));
+        } catch (\InvalidArgumentException) {
+            $qrSvg = null; // アドレスが長すぎて QR コードに入らない設置先。コピー用のリンクだけを出す。
+        }
+
+        return [
+            'qrSvg' => $qrSvg,
+            'url' => $this->linkUrl($request, $tokens[LinkToken::KIND_URL]),
+            'qrMinutes' => intdiv(LinkToken::LIFETIME[LinkToken::KIND_QR], 60),
+            'urlHours' => intdiv(LinkToken::LIFETIME[LinkToken::KIND_URL], 3600),
+        ];
+    }
+
+    /**
+     * 引き継ぎリンクの完全なアドレス。
+     * 本番では設定（app.home_url）のホストを使う。Host ヘッダーは送る側が自由に書けるので使わない。
+     */
+    private function linkUrl(Request $request, string $token): string
+    {
+        $config = $this->context->config;
+        $path = $config->string('app.base_path', '') . $this->context->router->url('link.show', ['token' => $token]);
+
+        if ($config->isDev()) {
+            return $request->devOrigin() . $path;
+        }
+
+        $home = parse_url($config->string('app.home_url', 'https://droptime.takumi.ca/'));
+        $origin = ($home['scheme'] ?? 'https') . '://' . ($home['host'] ?? 'droptime.takumi.ca')
+            . (isset($home['port']) ? ':' . $home['port'] : '');
+
+        return $origin . $path;
+    }
+
+    /**
      * 別の端末で発行されたコードを入力して、そのプロフィールに繋ぎ直す。
+     * コードの代わりに、引き継ぎリンクを貼り付けてもよい（ホーム画面に追加したアプリの中で使うとき）。
      * コードの総当たりを防ぐため、ログインと同じレート制限をかける。
      */
     public function claim(Request $request): Response
@@ -186,6 +274,24 @@ final class FavoritesController extends Controller
 
         $code = $request->postString('code');
         $favorites = $this->favorites();
+
+        // 引き継ぎリンク（またはその合い札）が貼り付けられたとき。
+        if (LinkToken::extract($code) !== null) {
+            $count = LinkClaim::run($code, new ProfileLinkRepository($this->context->db), $favorites);
+
+            if ($count === null) {
+                $throttle->recordFailure($ip, 'claim');
+                Flash::error(Lang::t('link.invalid'));
+
+                return $this->redirectToRoute('favorites');
+            }
+
+            $throttle->recordSuccess($ip, 'claim');
+            Flash::success(Lang::t('fl.link_claimed', $count));
+
+            return $this->redirectToRoute('favorites');
+        }
+
         $profileId = TransferCode::normalize($code) === ''
             ? null
             : $favorites->findProfileByKeyHash(TransferCode::hash($code));

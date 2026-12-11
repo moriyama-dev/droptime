@@ -75,6 +75,11 @@ T=$(token $B/favorites)
 check "終えると管理画面へ" "$B/admin" "$(loc -X POST -d "_token=$T" $B/preview/end)"
 check "管理画面が 200 に戻る" 200 "$(code $B/admin)"
 
+echo "7c. 引き継ぎリンク（別の端末で開くと、同じお気に入りで使い始められる）"
+check "使えないリンクは 410" 410 "$(code $B/link/aaaaaaaaaaaaaaaaaaaaaaaaaa)"
+T=$(token $B/favorites)
+check "お気に入りが無いと作れない（302 で戻る）" "$B/favorites" "$(loc -X POST -d "_token=$T" $B/favorites/link)"
+
 echo "8. ログアウト"
 T=$(token $B/favorites)
 check "ログアウトは 302" 302 "$(code -X POST -d "_token=$T" $B/logout)"

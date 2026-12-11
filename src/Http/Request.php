@@ -90,6 +90,18 @@ final class Request
         return $packed === false ? str_repeat("\0", 4) : $packed;
     }
 
+    /**
+     * 開発環境で、今開いているアドレスの「http(s)://ホスト」を作るためだけに使う。
+     * 本番では使わない（Host ヘッダーは送る側が自由に書けるので、リンクの宛先に使うと偽のサイトへ誘導できてしまう）。
+     */
+    public function devOrigin(): string
+    {
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        $host = is_string($host) && preg_match('/^[A-Za-z0-9.\-]+(:\d+)?$/', $host) === 1 ? $host : 'localhost';
+
+        return ($this->secure ? 'https' : 'http') . '://' . $host;
+    }
+
     private static function clientIp(): string
     {
         // 逆プロキシのヘッダーは信用しない。偽装でレート制限を回避されるため。

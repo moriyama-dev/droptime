@@ -28,6 +28,19 @@ final class LaunchCache
         return $access === Access::PARENT && $method === 'GET' && $status === 200 && !$preview && !$testClock;
     }
 
+    /** この応答は取っておかない（1 回しか見せない引き継ぎのコードやリンクが載っている画面）。 */
+    private static bool $skip = false;
+
+    public static function skipThisResponse(): void
+    {
+        self::$skip = true;
+    }
+
+    public static function skipped(): bool
+    {
+        return self::$skip;
+    }
+
     /** 次に出す画面で、この端末に取っておいた画面を消させる。 */
     public static function requestClear(): void
     {

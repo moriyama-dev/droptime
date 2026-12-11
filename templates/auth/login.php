@@ -39,3 +39,23 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
     </label>
     <button type="submit" class="button"><?= $t('auth.enter') ?></button>
 </form>
+
+<?php
+/*
+ * 引き継ぎリンクを貼り付けて入る。リンクはふつう開くだけでよいが、iPhone・iPad でホーム画面に追加したアプリは
+ * Safari と別にログインを覚えるので、アプリの中で使い始めるときはここに貼り付ける（LinkController::claim）。
+ */
+?>
+<details class="login-link">
+    <summary class="login-link__summary"><?= $t('login.link_summary') ?></summary>
+    <form method="post" action="<?= $view->url('link.claim') ?>">
+        <?= DropTime\Http\Csrf::field() ?>
+        <label class="field">
+            <span class="field__label"><?= $t('login.link_label') ?></span>
+            <input class="field__input" type="text" name="link" inputmode="url" autocomplete="off"
+                   autocapitalize="off" spellcheck="false" required>
+        </label>
+        <button type="submit" class="button button--quiet"><?= $t('login.link_button') ?></button>
+    </form>
+    <p class="panel__note"><?= $t('login.link_note') ?></p>
+</details>

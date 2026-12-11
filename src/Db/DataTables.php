@@ -32,12 +32,12 @@ final class DataTables
     /** 利用者のデータ。マイグレーションでも同期でも消さない。 */
     public const USER_DATA = [
         'auth_sessions', 'profiles', 'profile_devices', 'favorites', 'push_subscriptions',
-        'feedback',
+        'feedback', 'profile_links',
     ];
 
     /**
      * 反映の前後で数を比べる表。利用者が自分で消さない限り減らないもの。
-     * （ログインの記録 auth_sessions は期限切れで自然に減るので比べない）
+     * （ログインの記録 auth_sessions と引き継ぎリンク profile_links は期限切れで自然に減るので比べない）
      */
     public const MUST_NOT_SHRINK = ['profiles', 'profile_devices', 'favorites', 'push_subscriptions', 'feedback'];
 

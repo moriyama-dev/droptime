@@ -10,6 +10,7 @@ use DropTime\Http\Controllers\AdminToolsController;
 use DropTime\Http\Controllers\AuthController;
 use DropTime\Http\Controllers\FavoritesController;
 use DropTime\Http\Controllers\HomeController;
+use DropTime\Http\Controllers\LinkController;
 use DropTime\Http\Controllers\MeetController;
 use DropTime\Http\Controllers\PushController;
 use DropTime\Http\Controllers\PwaController;
@@ -52,6 +53,8 @@ return [
     ['POST', '/favorites/remove', [FavoritesController::class, 'remove'], Access::PARENT, 'favorites.remove'],
     ['POST', '/favorites/code', [FavoritesController::class, 'issueCode'], Access::PARENT, 'favorites.code'],
     ['POST', '/favorites/claim', [FavoritesController::class, 'claim'], Access::PARENT, 'favorites.claim'],
+    // 引き継ぎリンク（QR コードとコピー用のリンク）を作る。
+    ['POST', '/favorites/link', [FavoritesController::class, 'issueLink'], Access::PARENT, 'favorites.link'],
     ['POST', '/favorites/forget', [FavoritesController::class, 'forget'], Access::PARENT, 'favorites.forget'],
 
     // 設定。他の家族に伝えるための合言葉など。
@@ -70,6 +73,12 @@ return [
     ['GET', '/login', [AuthController::class, 'form'], Access::PUBLIC, 'login'],
     ['POST', '/login', [AuthController::class, 'submit'], Access::PUBLIC, 'login.submit'],
     ['POST', '/logout', [AuthController::class, 'logout'], Access::PARENT, 'logout'],
+
+    // 引き継ぎリンクを別の端末で開く。合言葉の代わりになるので、ログインの前でも開ける（PUBLIC）。
+    // 開いただけでは使われない（メールやメッセージのアプリがリンクを先読みしても無効にならないように）。
+    // 画面のボタンを押す（POST）と、ログインとお気に入りの結び付けを一度に行う。
+    ['GET', '/link/{token}', [LinkController::class, 'show'], Access::PUBLIC, 'link.show'],
+    ['POST', '/link', [LinkController::class, 'claim'], Access::PUBLIC, 'link.claim'],
 
     // 管理画面はクラブの合言葉を通ったうえで、もう一段別の合言葉を要求する。
     ['GET', '/admin/login', [AuthController::class, 'adminForm'], Access::PARENT, 'admin.login'],

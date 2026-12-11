@@ -992,7 +992,43 @@
 })();
 
 /*
- * コピーのボタン（設定の合言葉、管理画面のコマンド）。クリップボードが使えない環境ではボタンを出さない。
+ * 共有のボタン（引き継ぎリンクを、メールやメッセージで自分に送る）。
+ * 端末の共有シートが使えない環境（多くのパソコン）ではボタンを出さない。コピーのボタンは別にある。
+ */
+(function () {
+    'use strict';
+
+    function setup(button) {
+        var url = button.getAttribute('data-share-url');
+
+        if (!url) {
+            return;
+        }
+
+        button.hidden = false;
+        button.addEventListener('click', function () {
+            // 取り消したときも失敗として返るので、何もしない。
+            navigator.share({ url: url }).catch(function () {});
+        });
+    }
+
+    function start() {
+        if (typeof navigator.share !== 'function') {
+            return;
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-share-button]'), setup);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();
+
+/*
+ * コピーのボタン（設定の合言葉、管理画面のコマンド、引き継ぎリンク）。クリップボードが使えない環境ではボタンを出さない。
  */
 (function () {
     'use strict';

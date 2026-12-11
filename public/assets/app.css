@@ -1454,6 +1454,67 @@ body.has-tabbar {
     text-transform: uppercase;
 }
 
+/* ── 引き継ぎリンク（QR コードと、コピーして送るリンク） ───────── */
+
+.link-issued__how {
+    margin: 16px 0 4px;
+    font-size: 1rem;
+}
+
+.link-issued .panel__note { margin-bottom: 10px; }
+
+/* QR コードは必ず白地に黒（暗い配色の画面でもカメラが読めるように）。まわりの白い余白は SVG の中にある。 */
+.link-issued__qr {
+    width: min(260px, 78vw);
+    margin: 0 auto 8px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    line-height: 0;
+}
+
+.link-issued__qr .qr {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.link-issued__url {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--dt-border);
+    border-radius: var(--dt-radius);
+    font-family: var(--dt-font-numeric);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+    -webkit-user-select: all;
+}
+
+.link-issued__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.link-issued__caution { margin-bottom: 0; }
+
+.link-open .panel__note { margin-bottom: 14px; }
+
+/* ログイン画面の「引き継ぎリンクを持っている」。ふだんは畳んでおく。 */
+.login-link { margin-top: 28px; }
+
+.login-link__summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--dt-text-muted);
+    cursor: pointer;
+}
+
+.login-link form { margin: 8px 0 12px; }
+
 /* ── 選手ページ ───────────────────────────────────────────────── */
 
 .swimmer-head {

@@ -11,6 +11,7 @@ use DropTime\Support\View;
 /** @var bool $searchExact */
 /** @var int $maxFavorites */
 /** @var string|null $issuedCode */
+/** @var array{qrSvg: ?string, url: string, qrMinutes: int, urlHours: int}|null $issuedLink 作った直後の引き継ぎリンク */
 /** @var array{type: string, message: string}|null $flash */
 /** @var bool $firstAdded 1 人目を登録した直後か */
 /** @var bool $hasMeets 大会データが 1 件でもあるか（無ければ検索できないことを伝える） */
@@ -59,6 +60,30 @@ $isWelcome = $favoriteSwimmers === [];
             <a class="button" href="<?= $view->url('home') ?>"><?= $t('fav.first_home') ?></a>
             <a class="button button--quiet" href="<?= $view->url('scores') ?>"><?= $t('fav.first_scores') ?></a>
         </div>
+    </section>
+<?php endif; ?>
+
+<?php if ($issuedLink !== null) : ?>
+    <?php // 作った直後の引き継ぎリンク。QR コードの SVG は QrCode::svg が作ったもので、利用者の入力を含まない。 ?>
+    <section class="panel panel--highlight link-issued" id="issued-link">
+        <h2 class="panel__title"><?= $t('fav.link_title') ?></h2>
+        <?php if ($issuedLink['qrSvg'] !== null) : ?>
+            <h3 class="link-issued__how"><?= $t('fav.link_qr_title') ?></h3>
+            <p class="panel__note"><?= $t('fav.link_qr_note', $issuedLink['qrMinutes']) ?></p>
+            <div class="link-issued__qr"><?= $issuedLink['qrSvg'] ?></div>
+        <?php endif; ?>
+        <h3 class="link-issued__how"><?= $t('fav.link_url_title') ?></h3>
+        <p class="panel__note"><?= $t('fav.link_url_note', $issuedLink['urlHours']) ?></p>
+        <div data-copy>
+            <p class="link-issued__url" data-copy-source><?= $e($issuedLink['url']) ?></p>
+            <p class="link-issued__actions">
+                <button type="button" class="button" data-copy-button
+                    data-text-done="<?= $t('fav.link_copied') ?>" hidden><?= $t('fav.link_copy') ?></button>
+                <button type="button" class="button button--quiet" data-share-button
+                    data-share-url="<?= $e($issuedLink['url']) ?>" hidden><?= $t('fav.link_share') ?></button>
+            </p>
+        </div>
+        <p class="panel__note link-issued__caution"><?= $t('fav.link_caution') ?></p>
     </section>
 <?php endif; ?>
 
@@ -161,6 +186,11 @@ $isWelcome = $favoriteSwimmers === [];
     <div class="panel">
         <h3 class="panel__title"><?= $t('fav.export_title') ?></h3>
         <p class="panel__note"><?= $t('fav.export_note') ?></p>
+        <form method="post" action="<?= $view->url('favorites.link') ?>">
+            <?= DropTime\Http\Csrf::field() ?>
+            <button type="submit" class="button"><?= $t('fav.link_button') ?></button>
+        </form>
+        <p class="panel__note"><?= $t('fav.code_alt_note') ?></p>
         <form method="post" action="<?= $view->url('favorites.code') ?>">
             <?= DropTime\Http\Csrf::field() ?>
             <button type="submit" class="button button--quiet"><?= $t('fav.issue_button') ?></button>
