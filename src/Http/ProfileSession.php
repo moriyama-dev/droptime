@@ -24,6 +24,12 @@ final class ProfileSession
         return is_int($id) ? $id : null;
     }
 
+    /** セッションだけを、この入れ物に向ける（管理者がログイン済みの人として試すとき。Preview）。 */
+    public static function adopt(int $profileId): void
+    {
+        $_SESSION[self::KEY] = $profileId;
+    }
+
     /** セッションと端末を、この入れ物に結び付ける。 */
     public static function bind(int $profileId, FavoriteRepository $favorites): void
     {
@@ -74,7 +80,8 @@ final class ProfileSession
             return $id;
         }
 
-        $id = $favorites->createProfile();
+        // はじめての人として試している間に作った入れ物には印を付け、試し終えたら消す（Preview）。
+        $id = $favorites->createProfile(Preview::isNew());
         self::bind($id, $favorites);
 
         return $id;

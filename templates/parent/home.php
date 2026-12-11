@@ -11,7 +11,6 @@ use DropTime\Support\View;
 /** @var list<array{meet: array<string, mixed>, entries: list<array<string, mixed>>, is_today: bool, latest: ?array<string, mixed>}> $meetGroups */
 /** @var list<array<string, mixed>> $todayWindows */
 /** @var string $vapidPublic */
-/** @var bool $hasMeets */
 /** @var bool $isAdmin */
 /** @var ?string $testNow 管理者のテスト時刻（設定しているときだけ） */
 /** @var DropTime\Support\View $view */
@@ -45,15 +44,8 @@ $countdown = static function (array $live) use ($t): string {
 
 <h1 class="page-title"><?= $t('home.title') ?></h1>
 
-<?php if ($favoriteSwimmers === []) : ?>
-    <div class="hero">
-        <p class="hero__lead"><?= $t('home.hero_lead') ?></p>
-        <a class="button" href="<?= $view->url('favorites') ?>"><?= $t('home.hero_cta') ?></a>
-        <?php if (!$hasMeets) : ?>
-            <p class="hero__note"><?= $t('home.hero_note') ?></p>
-        <?php endif; ?>
-    </div>
-<?php elseif ($meetGroups === []) : ?>
+<?php // お気に入りが 0 人のときは、ここへ来ずにお気に入りの画面へ送られる（HomeController）。 ?>
+<?php if ($meetGroups === []) : ?>
     <p class="empty"><?= $t('home.no_upcoming') ?></p>
 <?php else : ?>
     <?php foreach ($meetGroups as $group) : ?>

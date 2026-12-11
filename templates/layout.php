@@ -80,6 +80,15 @@ $adminUrl = [
 </head>
 <body<?= $isParent ? ' class="has-tabbar"' : '' ?>>
 <a class="skip" href="#main"><?= $t('nav.skip') ?></a>
+<?php $previewMode = DropTime\Http\Preview::mode(); ?>
+<?php if ($previewMode !== null) : ?>
+    <?php // 管理者が利用者の画面を試している印と、ふだんの画面（管理画面）へ戻るボタン。src/Http/Preview.php ?>
+    <form class="preview-bar" method="post" action="<?= $e($basePath) ?>/preview/end">
+        <?= DropTime\Http\Csrf::field() ?>
+        <span class="preview-bar__label"><?= $t($previewMode === DropTime\Http\Preview::MODE_NEW ? 'preview.bar_new' : 'preview.bar_member') ?></span>
+        <button type="submit" class="preview-bar__end"><?= $t('preview.end') ?></button>
+    </form>
+<?php endif; ?>
 <header class="topbar">
     <a class="topbar__name" href="<?= $e($homeUrl) ?>"><?= $e($appName) ?></a>
     <?php if ($isParent && $inAdmin) : ?>

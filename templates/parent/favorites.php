@@ -12,6 +12,8 @@ use DropTime\Support\View;
 /** @var int $maxFavorites */
 /** @var string|null $issuedCode */
 /** @var array{type: string, message: string}|null $flash */
+/** @var bool $firstAdded 1 人目を登録した直後か */
+/** @var bool $hasMeets 大会データが 1 件でもあるか（無ければ検索できないことを伝える） */
 /** @var DropTime\Support\View $view */
 $e = static fn (mixed $v): string => View::e($v);
 $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
@@ -19,10 +21,45 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
 $isFull = count($favoriteSwimmers) >= $maxFavorites;
 $favoriteIds = array_flip(array_map(static fn (array $s): int => (int) $s['id'], $favoriteSwimmers));
 ?>
-<h1 class="page-title"><?= $t('fav.title') ?></h1>
+<?php
+/*
+ * まだ 1 人も登録していない人（＝はじめて使う人）には、ページの頭に「まず選手を登録しよう」の案内と
+ * 検索の欄をまとめて出す。登録済みの一覧（0 人）は出さない。ホームもここへ送ってくる（HomeController）。
+ * 1 人目を登録した直後は、次に見るところ（次のレース・成績）への入口を出す。
+ */
+$isWelcome = $favoriteSwimmers === [];
+?>
+<?php if ($isWelcome) : ?>
+    <section class="welcome" aria-labelledby="welcome-title">
+        <p class="welcome__kicker"><?= $t('fav.welcome_kicker') ?></p>
+        <h1 class="welcome__title" id="welcome-title"><?= $t('fav.welcome_title') ?></h1>
+        <p class="welcome__lead"><?= $t('fav.welcome_lead') ?></p>
+        <ol class="welcome__steps">
+            <li><?= $t('fav.welcome_step1') ?></li>
+            <li><?= $t('fav.welcome_step2') ?></li>
+            <li><?= $t('fav.welcome_step3') ?></li>
+        </ol>
+        <?php if (!$hasMeets) : ?>
+            <p class="welcome__note"><?= $t('fav.welcome_no_meets') ?></p>
+        <?php endif; ?>
+    </section>
+<?php else : ?>
+    <h1 class="page-title"><?= $t('fav.title') ?></h1>
+<?php endif; ?>
 
 <?php if ($flash !== null) : ?>
     <p class="alert alert--<?= $e($flash['type']) ?>" role="alert"><?= $e($flash['message']) ?></p>
+<?php endif; ?>
+
+<?php if ($firstAdded && !$isWelcome) : ?>
+    <section class="panel panel--highlight first-added">
+        <h2 class="panel__title"><?= $t('fav.first_title') ?></h2>
+        <p class="panel__note"><?= $t('fav.first_note') ?></p>
+        <div class="first-added__actions">
+            <a class="button" href="<?= $view->url('home') ?>"><?= $t('fav.first_home') ?></a>
+            <a class="button button--quiet" href="<?= $view->url('scores') ?>"><?= $t('fav.first_scores') ?></a>
+        </div>
+    </section>
 <?php endif; ?>
 
 <?php if ($issuedCode !== null) : ?>
@@ -33,38 +70,36 @@ $favoriteIds = array_flip(array_map(static fn (array $s): int => (int) $s['id'],
     </section>
 <?php endif; ?>
 
+<?php if (!$isWelcome) : ?>
 <section class="section">
     <h2 class="section__title"><?= $t('fav.registered') ?>
         <span class="section__count"><?= $t('fav.count', count($favoriteSwimmers), $maxFavorites) ?></span></h2>
     <?php if ($isFull) : ?>
         <p class="panel__note"><?= $t('fav.full_note', $maxFavorites) ?></p>
     <?php endif; ?>
-    <?php if ($favoriteSwimmers === []) : ?>
-        <p class="empty"><?= $t('fav.none') ?></p>
-    <?php else : ?>
-        <ul class="swimmer-list">
-            <?php foreach ($favoriteSwimmers as $swimmer) : ?>
-                <li class="swimmer-row">
-                    <a class="swimmer-row__main" href="<?= $view->url('swimmers.show', ['swimmer' => (int) $swimmer['id']]) ?>">
-                        <span class="swimmer-row__name"><?= $e($swimmer['full_name']) ?></span>
-                        <span class="swimmer-row__meta">
-                            <?php if ($swimmer['birth_year'] !== null) : ?><?= $t('common.born', (int) $swimmer['birth_year']) ?><?php endif; ?>
-                            <?php if ($swimmer['team_name'] !== null) : ?> ・ <?= $e($swimmer['team_name']) ?><?php endif; ?>
-                        </span>
-                    </a>
-                    <form method="post" action="<?= $view->url('favorites.remove') ?>">
-                        <?= DropTime\Http\Csrf::field() ?>
-                        <input type="hidden" name="swimmer_id" value="<?= $e($swimmer['id']) ?>">
-                        <button type="submit" class="button button--quiet button--small"><?= $t('fav.remove') ?></button>
-                    </form>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    <?php endif; ?>
+    <ul class="swimmer-list">
+        <?php foreach ($favoriteSwimmers as $swimmer) : ?>
+            <li class="swimmer-row">
+                <a class="swimmer-row__main" href="<?= $view->url('swimmers.show', ['swimmer' => (int) $swimmer['id']]) ?>">
+                    <span class="swimmer-row__name"><?= $e($swimmer['full_name']) ?></span>
+                    <span class="swimmer-row__meta">
+                        <?php if ($swimmer['birth_year'] !== null) : ?><?= $t('common.born', (int) $swimmer['birth_year']) ?><?php endif; ?>
+                        <?php if ($swimmer['team_name'] !== null) : ?> ・ <?= $e($swimmer['team_name']) ?><?php endif; ?>
+                    </span>
+                </a>
+                <form method="post" action="<?= $view->url('favorites.remove') ?>">
+                    <?= DropTime\Http\Csrf::field() ?>
+                    <input type="hidden" name="swimmer_id" value="<?= $e($swimmer['id']) ?>">
+                    <button type="submit" class="button button--quiet button--small"><?= $t('fav.remove') ?></button>
+                </form>
+            </li>
+        <?php endforeach; ?>
+    </ul>
 </section>
+<?php endif; ?>
 
-<section class="section">
-    <h2 class="section__title"><?= $t('fav.search_title') ?></h2>
+<section class="section<?= $isWelcome ? ' section--welcome-search' : '' ?>" id="search">
+    <h2 class="section__title"><?= $t($isWelcome ? 'fav.welcome_search_title' : 'fav.search_title') ?></h2>
     <form method="get" action="<?= $view->url('favorites') ?>" class="search-form" role="search">
         <label class="field">
             <span class="field__label"><?= $t('fav.search_label') ?></span>
@@ -115,8 +150,14 @@ $favoriteIds = array_flip(array_map(static fn (array $s): int => (int) $s['id'],
     <?php endif; ?>
 </section>
 
-<section class="section">
+<?php if ($isWelcome) : ?>
+    <p class="panel__note"><?= $t('fav.welcome_transfer') ?> <a href="#transfer"><?= $t('fav.welcome_transfer_link') ?></a></p>
+<?php endif; ?>
+
+<section class="section" id="transfer">
     <h2 class="section__title"><?= $t('fav.transfer_title') ?></h2>
+    <?php // まだ 1 人もいなければ、別の端末へ送るものが無いので、受け取る側だけを出す。 ?>
+    <?php if (!$isWelcome) : ?>
     <div class="panel">
         <h3 class="panel__title"><?= $t('fav.export_title') ?></h3>
         <p class="panel__note"><?= $t('fav.export_note') ?></p>
@@ -125,6 +166,7 @@ $favoriteIds = array_flip(array_map(static fn (array $s): int => (int) $s['id'],
             <button type="submit" class="button button--quiet"><?= $t('fav.issue_button') ?></button>
         </form>
     </div>
+    <?php endif; ?>
     <div class="panel">
         <h3 class="panel__title"><?= $t('fav.import_title') ?></h3>
         <form method="post" action="<?= $view->url('favorites.claim') ?>">

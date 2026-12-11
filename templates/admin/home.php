@@ -90,6 +90,21 @@ $marks = ['ok' => '✓', 'warn' => '!', 'busy' => '…', 'todo' => '•'];
     <?php endforeach; ?>
 </section>
 
+<section class="panel">
+    <h2 class="panel__title"><?= $t('preview.title') ?></h2>
+    <p class="panel__note"><?= $t('preview.note') ?></p>
+    <div class="preview-start">
+        <?php foreach ([DropTime\Http\Preview::MODE_NEW => 'new', DropTime\Http\Preview::MODE_MEMBER => 'member'] as $mode => $key) : ?>
+            <form class="preview-start__item" method="post" action="<?= $view->url('admin.preview') ?>">
+                <?= DropTime\Http\Csrf::field() ?>
+                <input type="hidden" name="mode" value="<?= $e($mode) ?>">
+                <button type="submit" class="button"><?= $t('preview.button_' . $key) ?></button>
+                <span class="panel__note"><?= $t('preview.desc_' . $key) ?></span>
+            </form>
+        <?php endforeach; ?>
+    </div>
+</section>
+
 <section class="panel panel--highlight">
     <h2 class="panel__title"><?= $t('fetch.title') ?></h2>
     <p class="panel__note"><?= $t('fetch.note') ?></p>

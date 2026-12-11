@@ -29,7 +29,10 @@ $texts = ['on', 'off', 'denied', 'unsupported', 'ios', 'working', 'saved', 'fail
         <p class="app-setup__help" data-install-ios hidden><?= $t('app.install_ios') ?></p>
     </div>
 
-    <?php if ($vapidPublic !== '') : ?>
+    <?php
+    // 管理者が利用者の画面を試している間は、通知の欄を出さない（ふだんの通知の登録を試しの側へ移さないため。Preview）。
+    ?>
+    <?php if ($vapidPublic !== '' && !DropTime\Http\Preview::active()) : ?>
         <div class="app-setup__card" data-push data-vapid="<?= $e($vapidPublic) ?>"
             <?php foreach ($texts as $name) : ?> data-text-<?= $name ?>="<?= $t('app.push_' . $name) ?>"<?php endforeach; ?> hidden>
             <p class="app-setup__lead"><?= $t('app.push_lead') ?></p>
@@ -46,3 +49,6 @@ $texts = ['on', 'off', 'denied', 'unsupported', 'ios', 'working', 'saved', 'fail
         </div>
     <?php endif; ?>
 </section>
+<?php if ($vapidPublic !== '' && DropTime\Http\Preview::active()) : ?>
+    <p class="panel__note"><?= $t('preview.no_push') ?></p>
+<?php endif; ?>

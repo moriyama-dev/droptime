@@ -8,6 +8,7 @@ use DropTime\Http\Auth;
 use DropTime\Http\Controller;
 use DropTime\Http\HttpException;
 use DropTime\Http\LoginThrottle;
+use DropTime\Http\Preview;
 use DropTime\Http\ProfileSession;
 use DropTime\Http\Request;
 use DropTime\Http\Response;
@@ -60,7 +61,8 @@ final class AuthController extends Controller
 
         $adminHash = $config->string('auth.admin_password_hash');
         $adminMatches = $adminHash !== '' && Auth::verifyPassphrase($adminHash, $passphrase);
-        $isAdmin = $role === self::ROLE_ADMIN && $adminMatches;
+        // 利用者の画面を試している間は、管理用の合言葉でも保護者として入る（管理者の権限は試しの外だけ）。
+        $isAdmin = $role === self::ROLE_ADMIN && $adminMatches && !Preview::active();
         $ok = $role === self::ROLE_ADMIN
             ? $adminMatches
             : $adminMatches || Auth::verifyPassphrase($config->string('auth.password_hash'), $passphrase);
@@ -117,6 +119,10 @@ final class AuthController extends Controller
     {
         $this->ensureAdminEnabled();
 
+        if (Preview::active()) {
+            return $this->view('auth/admin-login', ['error' => Lang::t('preview.no_admin')]);
+        }
+
         if (Auth::isAdmin()) {
             return $this->redirectToRoute('admin.home');
         }
@@ -127,6 +133,10 @@ final class AuthController extends Controller
     public function adminSubmit(Request $request): Response
     {
         $this->ensureAdminEnabled();
+
+        if (Preview::active()) {
+            return $this->view('auth/admin-login', ['error' => Lang::t('preview.no_admin')]);
+        }
 
         $throttle = $this->throttle();
         $ip = $request->ipBinary();

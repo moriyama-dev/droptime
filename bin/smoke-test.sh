@@ -41,8 +41,9 @@ T=$(token $B/login)
 check "正しい合言葉は 302" 302 "$(code -X POST -d "_token=$T&passphrase=$DROPTIME_PARENT_PASS" $B/login)"
 
 echo "5. ログイン後"
-check "トップが 200" 200 "$(code $B/)"
-curl -s -H "Accept-Language: ja" -b $J -c $J $B/ | grep -q '次に泳ぐレース' && { echo "  OK   トップの見出しが出る"; pass=$((pass+1)); } || { echo "  NG   見出しが無い"; fail=$((fail+1)); }
+# この Cookie にはお気に入りが無い（はじめて使う人）ので、トップからお気に入りの登録へ案内される。
+check "お気に入りが 0 人ならトップからお気に入りへ" "$B/favorites" "$(loc $B/)"
+curl -s -H "Accept-Language: ja" -b $J -c $J $B/favorites | grep -q 'class="welcome"' && { echo "  OK   はじめての人への案内が出る"; pass=$((pass+1)); } || { echo "  NG   案内が無い"; fail=$((fail+1)); }
 check "ログイン画面はトップへ戻す" "$B/" "$(loc $B/login)"
 
 echo "6. 管理画面の 2 段目"
@@ -59,8 +60,23 @@ check "取り込みの送信先は無い（404）" 404 "$(code -X POST $B/admin/
 check "統合の画面は無い（404）" 404 "$(code $B/admin/merges)"
 check "取得の様子は見られる" 200 "$(code $B/admin/fetch)"
 
+echo "7b. 利用者の画面を試す（ふだんの Cookie はそのまま、別の Cookie で動く）"
+T=$(token $B/admin)
+check "はじめての人として試すと 302" 302 "$(code -X POST -d "_token=$T&mode=new" $B/admin/preview)"
+check "ログインしていない状態から始まる" "$B/login" "$(loc $B/)"
+check "試している間は管理画面に入れない" 302 "$(code $B/admin)"
+T=$(token $B/login)
+check "終えると管理画面へ" "$B/admin" "$(loc -X POST -d "_token=$T" $B/preview/end)"
+check "管理画面が 200 に戻る" 200 "$(code $B/admin)"
+T=$(token $B/admin)
+check "ログイン済みの人として試すと 302" 302 "$(code -X POST -d "_token=$T&mode=member" $B/admin/preview)"
+check "ログインした状態から始まる（お気に入りへ）" "$B/favorites" "$(loc $B/)"
+T=$(token $B/favorites)
+check "終えると管理画面へ" "$B/admin" "$(loc -X POST -d "_token=$T" $B/preview/end)"
+check "管理画面が 200 に戻る" 200 "$(code $B/admin)"
+
 echo "8. ログアウト"
-T=$(token $B/)
+T=$(token $B/favorites)
 check "ログアウトは 302" 302 "$(code -X POST -d "_token=$T" $B/logout)"
 check "ログアウト後のトップは 302" 302 "$(code $B/)"
 

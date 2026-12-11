@@ -126,6 +126,7 @@ final class Kernel
         $view->share('brand', $config->get('ui.brand', []));
         $view->share('styleNonce', $this->styleNonce);
         $view->share('isAdmin', Auth::isAdmin());
+        $view->share('previewMode', Preview::mode());
         $view->share('basePath', $config->string('app.base_path', ''));
         $view->share('currentPath', $request->path);
         $view->share('currentQuery', array_diff_key($request->query, ['lang' => true]));
@@ -213,37 +214,44 @@ final class Kernel
         $handler = new DbSessionHandler(Database::instance(), $lifetime);
         session_set_save_handler($handler, true);
 
-        session_name('dt_session');
+        // 管理者が利用者の画面を試している間は、別の名前の Cookie で動かす（ふだんのログインに触らない）。
+        $cookiePath = ($config->string('app.base_path', '') ?: '') . '/';
+        $secure = $config->bool('security.cookie_secure', true);
+        Preview::configure($cookiePath, $secure);
+
+        // Cookie の期限。DB のセッションの保持期間（$lifetime・古いものを消す基準）は変えない。
+        $cookieLifetime = Preview::active() ? Preview::LIFETIME : $lifetime;
+
+        session_name(Preview::sessionName());
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.gc_maxlifetime', (string) $lifetime);
         ini_set('session.sid_length', '64');
 
         session_set_cookie_params([
-            'lifetime' => $lifetime,
+            'lifetime' => $cookieLifetime,
             'path' => ($config->string('app.base_path', '') ?: '') . '/',
             'secure' => $config->bool('security.cookie_secure', true),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
 
-        DeviceCookie::configure(
-            ($config->string('app.base_path', '') ?: '') . '/',
-            $config->bool('security.cookie_secure', true),
-        );
+        DeviceCookie::configure($cookiePath, $secure, Preview::deviceCookieName());
 
         session_start();
 
         // 有効期限を毎回延長し、保持期間の窓をスライドさせる（開くたびに延びる）。
         if (session_id() !== '') {
             setcookie(session_name() ?: 'dt_session', session_id(), [
-                'expires' => Clock::timestamp() + $lifetime,
+                'expires' => Clock::timestamp() + $cookieLifetime,
                 'path' => ($config->string('app.base_path', '') ?: '') . '/',
                 'secure' => $config->bool('security.cookie_secure', true),
                 'httponly' => true,
                 'samesite' => 'Lax',
             ]);
         }
+
+        Preview::extend();
     }
 
     private function sendSecurityHeaders(): void

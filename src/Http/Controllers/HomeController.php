@@ -29,14 +29,10 @@ final class HomeController extends Controller
 
         $favoriteSwimmers = $profileId !== null ? $favorites->favoritesOf($profileId) : [];
 
+        // まだ 1 人も登録していない人（はじめて使う人）は、まず選手を登録する画面へ案内する。
+        // そこに「まず応援する選手を登録しよう」の説明と検索の欄がある（templates/parent/favorites.php）。
         if ($favoriteSwimmers === []) {
-            return $this->view('parent/home', [
-                'favoriteSwimmers' => [],
-                'meetGroups' => [],
-                'todayWindows' => [],
-                'hasMeets' => $this->hasAnyMeet(),
-                'vapidPublic' => $this->vapidPublic(),
-            ]);
+            return $this->redirectToRoute('favorites');
         }
 
         $today = Clock::localToday();
@@ -58,7 +54,6 @@ final class HomeController extends Controller
             'favoriteSwimmers' => $favoriteSwimmers,
             'meetGroups' => $meetGroups,
             'todayWindows' => $todayWindows,
-            'hasMeets' => true,
             'vapidPublic' => $this->vapidPublic(),
             'testNow' => $testNow,
             // 大会の当日は、開いている間 1 分おきに表示を新しくする（カウントダウンと速報の補正）。
@@ -136,10 +131,5 @@ final class HomeController extends Controller
         } catch (\Throwable) {
             return '';
         }
-    }
-
-    private function hasAnyMeet(): bool
-    {
-        return $this->context->db->selectValue('SELECT 1 FROM meets LIMIT 1') !== null;
     }
 }

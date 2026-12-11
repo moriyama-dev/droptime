@@ -19,15 +19,38 @@ final class FavoriteRepository
     {
     }
 
-    public function createProfile(): int
+    /** @param bool $preview 管理者が「はじめての人」として試している間に作るもの（後で消す印を付ける） */
+    public function createProfile(bool $preview = false): int
     {
         $now = Clock::utcNow();
 
         // key_hash は発行までの間、推測不能なダミーで埋めておく（UNIQUE のため）。
         return $this->db->insert(
-            'INSERT INTO profiles (key_hash, created_at, last_seen_at) VALUES (:key_hash, :created_at, :last_seen_at)',
-            ['key_hash' => hash('sha256', 'unissued:' . bin2hex(random_bytes(32))), 'created_at' => $now, 'last_seen_at' => $now]
+            'INSERT INTO profiles (key_hash, created_at, last_seen_at, is_preview)'
+            . ' VALUES (:key_hash, :created_at, :last_seen_at, :is_preview)',
+            [
+                'key_hash' => hash('sha256', 'unissued:' . bin2hex(random_bytes(32))),
+                'created_at' => $now,
+                'last_seen_at' => $now,
+                'is_preview' => $preview ? 1 : 0,
+            ]
         );
+    }
+
+    /**
+     * 管理者が「はじめての人」として試した跡を消す。
+     * 消すのは、試しの印（is_preview = 1）が付いた入れ物（お気に入り・端末・通知は外部キーで一緒に消える）と、
+     * 試しの端末の目印の結び付けだけ。利用者の入れ物には印が無いので触れない。
+     *
+     * @return int 消した入れ物の数
+     */
+    public function deletePreviewProfiles(?string $previewDeviceHash): int
+    {
+        if ($previewDeviceHash !== null) {
+            $this->db->execute('DELETE FROM profile_devices WHERE device_hash = :device_hash', ['device_hash' => $previewDeviceHash]);
+        }
+
+        return $this->db->execute('DELETE FROM profiles WHERE is_preview = 1');
     }
 
     public function profileExists(int $id): bool

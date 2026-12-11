@@ -7,6 +7,10 @@ declare(strict_types=1);
  *
  *   php bin/dev-screenshot.php <出力先ディレクトリ> <パス> [<パス> ...]
  *       [--base http://127.0.0.1] [--width 390] [--lang ja] [--admin] [--fav <選手ID>] [--js <撮る前に実行する JS>]
+ *       [--preview new|member] [--preview-login]
+ *
+ * --preview は管理画面の「利用者の画面を試す」を押した状態で撮る（--fav はその試しの中で登録する）。
+ * --preview-login は、はじめての人として試している中で、さらに保護者としてログインしてから撮る。
  *
  * 合言葉は環境変数 DROPTIME_PARENT_PASS / DROPTIME_ADMIN_PASS から読む
  * （本番と同じ合言葉なので、リポジトリには書かない）。
@@ -27,6 +31,8 @@ $lang = 'ja';
 $admin = false;
 $favs = [];
 $script = null;
+$preview = null;
+$previewLogin = false;
 $positional = [];
 $args = array_slice($argv, 1);
 for ($i = 0; $i < count($args); $i++) {
@@ -37,6 +43,8 @@ for ($i = 0; $i < count($args); $i++) {
         '--admin' => $admin = true,
         '--fav' => $favs[] = $args[++$i],
         '--js' => $script = $args[++$i],
+        '--preview' => $preview = $args[++$i],
+        '--preview-login' => $previewLogin = true,
         default => $positional[] = $args[$i],
     };
 }
@@ -72,14 +80,27 @@ $login = static function (string $path, string $pass) use ($curl, $base): void {
     preg_match('/name="_token" value="([a-f0-9]+)"/', $html, $m);
     $curl($base . $path, ['_token' => $m[1] ?? '', 'passphrase' => $pass]);
 };
+$addFavorites = static function () use ($curl, $base, $favs): void {
+    foreach ($favs as $swimmerId) {
+        $page = $curl($base . '/favorites');
+        preg_match('/name="_token" value="([a-f0-9]+)"/', $page, $m);
+        $curl($base . '/favorites/add', ['_token' => $m[1] ?? '', 'swimmer_id' => $swimmerId]);
+    }
+};
 $login('/login', (string) getenv('DROPTIME_PARENT_PASS'));
-foreach ($favs as $swimmerId) {
-    $page = $curl($base . '/favorites');
-    preg_match('/name="_token" value="([a-f0-9]+)"/', $page, $m);
-    $curl($base . '/favorites/add', ['_token' => $m[1] ?? '', 'swimmer_id' => $swimmerId]);
+if ($preview === null) {
+    $addFavorites();
 }
-if ($admin) {
+if ($admin || $preview !== null) {
     $login('/admin/login', (string) getenv('DROPTIME_ADMIN_PASS'));
+}
+if ($preview !== null) {
+    preg_match('/name="_token" value="([a-f0-9]+)"/', $curl($base . '/admin'), $m);
+    $curl($base . '/admin/preview', ['_token' => $m[1] ?? '', 'mode' => $preview]);
+    if ($previewLogin) {
+        $login('/login', (string) getenv('DROPTIME_PARENT_PASS'));
+    }
+    $addFavorites();
 }
 
 $cookies = [];

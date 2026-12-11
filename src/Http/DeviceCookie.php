@@ -20,16 +20,19 @@ final class DeviceCookie
 
     private static string $path = '/';
     private static bool $secure = true;
+    /** Cookie の名前。管理者が「はじめての人」として試している間だけ別の名前になる（Preview）。 */
+    private static string $name = self::NAME;
 
-    public static function configure(string $path, bool $secure): void
+    public static function configure(string $path, bool $secure, string $name = self::NAME): void
     {
         self::$path = $path;
         self::$secure = $secure;
+        self::$name = $name;
     }
 
     public static function token(): ?string
     {
-        $value = $_COOKIE[self::NAME] ?? null;
+        $value = $_COOKIE[self::$name] ?? null;
 
         return is_string($value) && preg_match('/^[a-f0-9]{64}$/', $value) === 1 ? $value : null;
     }
@@ -46,7 +49,7 @@ final class DeviceCookie
     {
         $token = bin2hex(random_bytes(32));
         self::send($token, Clock::timestamp() + self::LIFETIME);
-        $_COOKIE[self::NAME] = $token;
+        $_COOKIE[self::$name] = $token;
 
         return hash('sha256', $token);
     }
@@ -64,7 +67,7 @@ final class DeviceCookie
     public static function forget(): void
     {
         self::send('', 1);
-        unset($_COOKIE[self::NAME]);
+        unset($_COOKIE[self::$name]);
     }
 
     private static function send(string $value, int $expires): void
@@ -73,7 +76,7 @@ final class DeviceCookie
             return;
         }
 
-        setcookie(self::NAME, $value, [
+        setcookie(self::$name, $value, [
             'expires' => $expires,
             'path' => self::$path,
             'secure' => self::$secure,

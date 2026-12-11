@@ -25,6 +25,8 @@ final class FavoritesController extends Controller
 {
     /** 発行直後のコードを 1 回だけ表示するためのセッションキー。 */
     private const ISSUED_CODE_KEY = 'favorites.issued_code';
+    /** 1 人目を登録した直後に、次に見るところを 1 回だけ案内するためのセッションキー。 */
+    private const FIRST_ADDED_KEY = 'favorites.first_added';
 
     public function index(Request $request): Response
     {
@@ -37,10 +39,15 @@ final class FavoritesController extends Controller
             : ['exact' => true, 'swimmers' => []];
 
         $issuedCode = $_SESSION[self::ISSUED_CODE_KEY] ?? null;
-        unset($_SESSION[self::ISSUED_CODE_KEY]);
+        $firstAdded = ($_SESSION[self::FIRST_ADDED_KEY] ?? false) === true;
+        unset($_SESSION[self::ISSUED_CODE_KEY], $_SESSION[self::FIRST_ADDED_KEY]);
+        $favoriteSwimmers = $profileId !== null ? $favorites->favoritesOf($profileId) : [];
 
         return $this->view('parent/favorites', [
-            'favoriteSwimmers' => $profileId !== null ? $favorites->favoritesOf($profileId) : [],
+            'favoriteSwimmers' => $favoriteSwimmers,
+            'firstAdded' => $firstAdded,
+            // まだ 1 人もいない人への案内で、大会データが無くて検索できないことを伝えるため。
+            'hasMeets' => $favoriteSwimmers !== [] || $this->context->db->selectValue('SELECT 1 FROM meets LIMIT 1') !== null,
             'maxFavorites' => self::maxFavorites($this->context->config),
             'query' => $query,
             'searchResults' => $search['swimmers'],
@@ -119,6 +126,10 @@ final class FavoritesController extends Controller
 
         $favorites->add($profileId, $swimmerId);
         $favorites->touch($profileId);
+
+        if ($currentIds === []) {
+            $_SESSION[self::FIRST_ADDED_KEY] = true;
+        }
 
         Flash::success(Lang::t('fl.fav_added', (string) $swimmer['full_name']));
 

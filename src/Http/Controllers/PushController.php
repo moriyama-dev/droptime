@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DropTime\Http\Controllers;
 
 use DropTime\Http\Controller;
+use DropTime\Http\Preview;
 use DropTime\Http\ProfileSession;
 use DropTime\Http\Request;
 use DropTime\Http\Response;
@@ -22,6 +23,10 @@ final class PushController extends Controller
 {
     public function subscribe(Request $request): Response
     {
+        if (Preview::active()) {
+            return $this->previewRefusal();
+        }
+
         $endpoint = $request->postString('endpoint');
         $p256dh = $request->postString('p256dh');
         $auth = $request->postString('auth');
@@ -38,6 +43,10 @@ final class PushController extends Controller
 
     public function unsubscribe(Request $request): Response
     {
+        if (Preview::active()) {
+            return $this->previewRefusal();
+        }
+
         $endpoint = $request->postString('endpoint');
 
         if ($endpoint !== '') {
@@ -56,6 +65,10 @@ final class PushController extends Controller
     /** この端末に試しの通知を 1 件送る。 */
     public function test(Request $request): Response
     {
+        if (Preview::active()) {
+            return $this->previewRefusal();
+        }
+
         $row = (new PushRepository($this->context->db))->findByEndpoint($request->postString('endpoint'));
 
         if ($row === null || (int) $row['profile_id'] !== ProfileSession::currentId()) {
@@ -119,6 +132,15 @@ final class PushController extends Controller
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * 利用者の画面を試している間は、通知の登録・解除・テストを受け付けない。
+     * 通知の登録は端末ごとに 1 つなので、試しの入れ物に付け替わると、試し終えたときに管理者のふだんの通知まで消えるため。
+     */
+    private function previewRefusal(): Response
+    {
+        return $this->json(['ok' => false, 'error' => 'preview'], 403);
+    }
+
     private function json(array $data, int $status = 200): Response
     {
         return new Response((string) json_encode($data), $status, [

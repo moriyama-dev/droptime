@@ -5,6 +5,7 @@ declare(strict_types=1);
 use DropTime\Http\Access;
 use DropTime\Http\Controllers\AdminController;
 use DropTime\Http\Controllers\AdminFeedbackController;
+use DropTime\Http\Controllers\AdminPreviewController;
 use DropTime\Http\Controllers\AdminToolsController;
 use DropTime\Http\Controllers\AuthController;
 use DropTime\Http\Controllers\FavoritesController;
@@ -78,6 +79,10 @@ return [
     // 大会データの正は常時起動 VM。本番での取り込み・取得・選手の統合は次の同期で戻るので、管理画面には置かない（2026-12-11）。
     // ここでは常時起動 VM から届いた取得の結果とログを見るだけ。
     ['GET', '/admin/fetch', [AdminController::class, 'fetchShow'], Access::ADMIN, 'admin.fetch'],
+
+    // 利用者の画面を試す（はじめての人・ログイン済みの人）。試し終えるボタンは、ログインしていない画面にも出すので PUBLIC。
+    ['POST', '/admin/preview', [AdminPreviewController::class, 'start'], Access::ADMIN, 'admin.preview'],
+    ['POST', '/preview/end', [AdminPreviewController::class, 'end'], Access::PUBLIC, 'preview.end'],
 
     // 届いたご意見の一覧と、届いたことを携帯へ知らせる端末の切り替え。
     ['GET', '/admin/feedback', [AdminFeedbackController::class, 'index'], Access::ADMIN, 'admin.feedback'],

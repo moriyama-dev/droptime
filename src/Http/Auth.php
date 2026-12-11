@@ -39,6 +39,11 @@ final class Auth
      */
     public static function isAdmin(?int $now = null): bool
     {
+        // 利用者の画面を試している間は、管理者の権限を持たない（Preview）。
+        if (Preview::active()) {
+            return false;
+        }
+
         if (($_SESSION[self::ADMIN_KEY] ?? false) !== true) {
             return false;
         }
@@ -64,6 +69,10 @@ final class Auth
 
     public static function grantAdmin(?int $now = null): void
     {
+        if (Preview::active()) {
+            return;
+        }
+
         $_SESSION[self::ADMIN_KEY] = true;
         $_SESSION[self::ADMIN_SEEN_KEY] = $now ?? Clock::timestamp();
     }

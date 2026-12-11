@@ -743,23 +743,136 @@ body.has-tabbar {
 
 /* ── 空の状態 ─────────────────────────────────────────────────── */
 
-.hero {
-    padding: 40px 20px;
-    text-align: center;
-    border: 1px dashed var(--dt-border);
+/* はじめて使う人（お気に入りが 0 人）への案内。templates/parent/favorites.php の .welcome */
+
+.welcome {
+    margin: 4px 0 8px;
+    padding: 22px 18px 18px;
+    border: 1px solid var(--dt-accent);
+    border-radius: var(--dt-radius);
+    background: linear-gradient(160deg, var(--dt-surface-raised), var(--dt-surface));
+}
+
+.welcome__kicker {
+    margin: 0 0 6px;
+    color: var(--dt-accent);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.welcome__title {
+    margin: 0 0 12px;
+    font-size: 1.4rem;
+    line-height: 1.4;
+}
+
+.welcome__lead {
+    margin: 0 0 16px;
+    line-height: 1.7;
+}
+
+.welcome__steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: welcome-step;
+}
+
+.welcome__steps li {
+    position: relative;
+    margin: 0 0 10px;
+    padding-left: 40px;
+    min-height: 28px;
+    line-height: 1.6;
+    counter-increment: welcome-step;
+}
+
+.welcome__steps li::before {
+    content: counter(welcome-step);
+    position: absolute;
+    left: 0;
+    top: -1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--dt-accent);
+    color: #06202a;
+    font-weight: 700;
+}
+
+.welcome__note {
+    margin: 12px 0 0;
+    color: var(--dt-text-muted);
+    font-size: 0.9rem;
+}
+
+/* 案内のすぐ下の検索欄は、目に入りやすいよう枠で囲む。 */
+.section--welcome-search {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px dashed var(--dt-accent);
     border-radius: var(--dt-radius);
 }
 
-.hero__lead {
-    margin: 0 0 24px;
-    font-size: 1.1rem;
-    line-height: 1.8;
+.first-added__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
 }
 
-.hero__note {
-    margin: 20px 0 0;
-    color: var(--dt-text-muted);
-    font-size: 0.9rem;
+/* 管理者が利用者の画面を試している間の帯（templates/layout.php・src/Http/Preview.php）。 */
+
+.preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 12px;
+    padding-top: calc(6px + env(safe-area-inset-top));
+    background: var(--dt-gold, #ffc94d);
+    color: #1d1600;
+    font-size: 0.85rem;
+}
+
+.preview-bar__label {
+    line-height: 1.4;
+}
+
+.preview-bar__end {
+    flex: none;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid #1d1600;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* 管理画面の「利用者の画面を試す」 */
+
+.preview-start {
+    display: grid;
+    gap: 12px;
+}
+
+.preview-start__item {
+    display: grid;
+    gap: 6px;
+}
+
+.preview-start__item .button {
+    width: 100%;
 }
 
 /* ── 大会ブロックとレースカード ───────────────────────────────── */
