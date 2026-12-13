@@ -118,10 +118,6 @@ $countdown = static function (array $live) use ($t): string {
                                                             <span class="fact fact--pb">PB</span>
                                                         <?php endif; ?>
                                                     </span>
-                                                    <span class="race-compare__scale" aria-hidden="true">
-                                                        <span><?= $t('cmp.scale_slower') ?></span><span><?= $t('cmp.prev') ?></span><span><?= $t('cmp.scale_faster') ?></span>
-                                                    </span>
-                                                    <?= DropTime\Chart\GapBarSvg::render((int) $gap, (float) $compare['gap_scale']) ?>
                                                     <span class="race-compare__times">
                                                         <?= $t('cmp.prev') ?> <span class="time"><?= $e(SwimTime::format((int) $compare['previous']['time_cs'])) ?></span>
                                                         → <?= $t('cmp.now') ?> <strong class="time"><?= $e(SwimTime::format($swum)) ?></strong>

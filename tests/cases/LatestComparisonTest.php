@@ -53,7 +53,7 @@ return [
         );
         Assert::false(isset($latest['races'][0]['now_bar']), 'タイムに比例した棒は作らない（画面は縮めた秒数を主役にする）');
     },
-    '変化の棒は、この大会でいちばん大きく変わった割合を 1 にし、平方根で縮める' => static function (): void {
+    '前回と同じコースの種目は、縮めた 1/100 秒を出す（遅くなれば負）' => static function (): void {
         $latest = LatestComparison::of(Progression::build([
             latestRow('2026-02-08', 10000, 100, 1),
             latestRow('2026-05-24', 9800, 100, 2, 'SCM', '2026-05-24', 10),  // 2% 速い
@@ -68,17 +68,7 @@ return [
         }
 
         Assert::same(200, $byDistance[100]['gap_cs']);
-        Assert::same(1.0, $byDistance[100]['gap_scale']);
         Assert::same(-50, $byDistance[50]['gap_cs']);
-        Assert::same(round(sqrt(0.5), 6), round($byDistance[50]['gap_scale'], 6));
-    },
-    '小さな変化ばかりでも、棒の物差しは 1% を下回らない' => static function (): void {
-        $latest = LatestComparison::of(Progression::build([
-            latestRow('2026-02-08', 10000, 100, 1),
-            latestRow('2026-05-24', 9990, 100, 2),  // 0.1% 速い
-        ]));
-
-        Assert::same(round(sqrt(0.1), 6), round($latest['races'][0]['gap_scale'], 6));
     },
     'これまでの折れ線は、今回までのいちばん新しい回を古い順に' => static function (): void {
         $rows = [];
@@ -93,7 +83,7 @@ return [
         Assert::same(6, count($trend));
         Assert::same([3970, 3960, 3950, 3940, 3930, 3920], array_map(static fn (array $swim): int => $swim['time_cs'], $trend));
     },
-    'はじめての種目とコース違いには、変化の棒と折れ線を付けない' => static function (): void {
+    'はじめての種目とコース違いには、変化と折れ線を付けない' => static function (): void {
         $latest = LatestComparison::of(Progression::build([
             latestRow('2026-02-08', 3000, 50, 1, 'SCM'),
             latestRow('2026-05-24', 2900, 50, 2, 'LCM'),
@@ -102,7 +92,6 @@ return [
 
         foreach ($latest['races'] as $race) {
             Assert::null($race['gap_cs']);
-            Assert::null($race['gap_scale']);
             Assert::same([], $race['trend']);
         }
     },

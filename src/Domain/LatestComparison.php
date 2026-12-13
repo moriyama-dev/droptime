@@ -22,7 +22,6 @@ final class LatestComparison
      *
      * 各泳ぎには、前回との変化を絵で見せるための値も付ける。
      *   gap_cs / gap_pct … 前回より速くなった 1/100 秒と割合（遅くなれば負）。同じコースで比べられるときだけ。
-     *   gap_scale        … 変化の棒の長さ（0〜1）。この大会でいちばん大きく変わった種目を 1 にした割合の平方根。
      *                      距離の違う種目を並べても比べられるよう、秒数ではなく割合で揃える。
      *   trend            … この種目のこれまで（いちばん新しい $trendLimit 回。古い順）。小さな折れ線にする。
      *
@@ -90,7 +89,6 @@ final class LatestComparison
                     'highlight' => $highlight,
                     'gap_cs' => $gapCs,
                     'gap_pct' => $gapCs === null ? null : $gapCs / max(1, (int) $previous['time_cs']) * 100,
-                    'gap_scale' => null,
                     'trend' => $comparable
                         ? array_slice(array_slice($shape['swims'], 0, $index + 1), -max(2, $trendLimit))
                         : [],
@@ -103,23 +101,6 @@ final class LatestComparison
             [$b['swim']['held_on'], $b['swim']['sort_order'], $a['label']]
             <=> [$a['swim']['held_on'], $a['swim']['sort_order'], $b['label']]);
 
-        // 変化の棒の物差し。この大会でいちばん大きく変わった割合を 1 にする。
-        // ただし 1% より小さな変化ばかりの大会で、0.1 秒が棒いっぱいに見えないよう、物差しは 1% を下回らせない。
-        $widest = 1.0;
-
-        foreach ($races as $race) {
-            if ($race['gap_pct'] !== null) {
-                $widest = max($widest, abs($race['gap_pct']));
-            }
-        }
-
-        foreach ($races as $i => $race) {
-            if ($race['gap_pct'] !== null) {
-                // 平方根で縮める。大きく遅くなった種目が物差しになっても、0.1 秒の自己ベストが
-                // 点にしか見えない、ということが起きないように（長さの大小の順は変わらない）。
-                $races[$i]['gap_scale'] = sqrt(min(1.0, abs($race['gap_pct']) / $widest));
-            }
-        }
 
         // 日ごとの見出し（新しい日が先）。
         $days = [];

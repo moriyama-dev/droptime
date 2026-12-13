@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use DropTime\Chart\GapBarSvg;
 use DropTime\Chart\TrendSvg;
 use DropTime\Domain\SwimTime;
 use DropTime\Support\Lang;
@@ -19,11 +18,10 @@ use DropTime\Support\View;
  * 遅くなった回・同じタイム・プールの長さが違う回は、小さな灰色の文字で淡々と出す。
  * 「前回と比べる」を切ると .is-prev が隠れ、今回のタイムだけが残る。
  *
- * 前回と同じコースで比べられるときは、変化を 3 つの形でも見せる（どれも .is-prev）。
- *   ・変化の棒（GapBarSvg）… 真ん中が前回。速くなれば右へ金色、遅くなれば左へ灰色。
- *     長さはこの大会でいちばん大きく変わった種目を基準にした割合なので、カードどうしで比べられる。
+ * 前回と同じコースで比べられるときは、変化を 2 つの形でも見せる（どれも .is-prev）。
  *   ・前回 / 今回 / 変化 の小さな表 … 数字で確かめたい人向け。変化には割合も添える。
  *   ・この種目のこれまでの折れ線（TrendSvg）… 前回 → 今回の区間だけを太く描く。
+ * 左右に伸びる変化の棒（前回が真ん中）もあったが、2026-12-13 Yoshi の指示で外した。
  */
 /** @var array<string, mixed> $race */
 $e = static fn (mixed $v): string => View::e($v);
@@ -80,22 +78,7 @@ $withBigNumber = static function (string $key, int $centiseconds) use ($e): stri
         </p>
     <?php endif; ?>
 
-    <?php if ($gap !== null) : ?>
-        <?php $pct = sprintf('%.1f', abs((float) $race['gap_pct'])); ?>
-        <figure class="cmp-gap is-prev">
-            <div class="cmp-gap__scale" aria-hidden="true">
-                <span><?= $t('cmp.scale_slower') ?></span>
-                <span class="cmp-gap__mid"><?= $t('cmp.prev') ?></span>
-                <span><?= $t('cmp.scale_faster') ?></span>
-            </div>
-            <?= GapBarSvg::render((int) $gap, (float) $race['gap_scale']) ?>
-            <figcaption class="sr-only">
-                <?= $gap > 0 ? $t('cmp.gap_faster', SwimTime::formatGap((int) $gap), $pct)
-                    : ($gap < 0 ? $t('cmp.gap_slower', SwimTime::formatGap(-(int) $gap), $pct) : $t('cmp.same')) ?>
-            </figcaption>
-        </figure>
-    <?php endif; ?>
-
+    <?php $pct = $gap === null ? '' : sprintf('%.1f', abs((float) $race['gap_pct'])); ?>
     <table class="cmp-table">
         <thead>
             <tr>
