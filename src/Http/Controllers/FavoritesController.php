@@ -214,7 +214,7 @@ final class FavoritesController extends Controller
         $locked = $throttle->lockedSeconds($ip, 'claim');
 
         if ($locked > 0) {
-            Flash::error(Lang::t('auth.locked', max(1, (int) ceil($locked / 60))), self::TRANSFER_ANCHOR);
+            Flash::error(Lang::t('auth.locked', max(1, (int) ceil($locked / 60))), 'transfer-import');
 
             return $this->toTransfer();
         }
@@ -228,7 +228,7 @@ final class FavoritesController extends Controller
 
             if ($count === null) {
                 $throttle->recordFailure($ip, 'claim');
-                Flash::error(Lang::t('link.invalid'), self::TRANSFER_ANCHOR);
+                Flash::error(Lang::t('link.invalid'), 'transfer-import');
 
                 return $this->toTransfer();
             }
@@ -245,7 +245,7 @@ final class FavoritesController extends Controller
 
         if ($profileId === null) {
             $throttle->recordFailure($ip, 'claim');
-            Flash::error(Lang::t('fl.code_wrong'), self::TRANSFER_ANCHOR);
+            Flash::error(Lang::t('fl.code_wrong'), 'transfer-import');
 
             return $this->toTransfer();
         }

@@ -23,6 +23,9 @@ use Throwable;
  */
 final class Kernel
 {
+    /** app.js が、送信の前の画面の位置を覚えたフォームに足す印（値は 1）。 */
+    public const KEEP_SCROLL_FIELD = '_dt_keep';
+
     private ?Config $config = null;
 
     private string $styleNonce = '';
@@ -144,6 +147,13 @@ final class Kernel
 
         /** @var Response $response */
         $response = $controller->$action($request);
+
+        // ボタンを押した画面の位置は app.js が戻す（public/assets/app.js の「押す前の位置のまま描く」）。
+        // そのときは送り先の「#…」を外し、ブラウザが最上部から目印まで画面を動かさないようにする。
+        // JavaScript が無ければこの印は来ないので、これまでどおり目印へ飛ぶ。
+        if ($request->method === 'POST' && ($request->post[self::KEEP_SCROLL_FIELD] ?? '') === '1') {
+            $response->withoutFragment();
+        }
 
         // アプリを開き直したときにすぐ出せるよう、取っておいてよい画面に印を付ける（public/sw.js）。
         if (!LaunchCache::skipped() && LaunchCache::allows($route->access, $request->method, $response->status(), Preview::active(), TestClock::now() !== null)) {

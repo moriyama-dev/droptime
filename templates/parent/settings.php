@@ -100,7 +100,7 @@ $groupHead = static function (string $id) use ($groups, $t): string {
  * 端末の引き継ぎ（お気に入りを別の端末で使う・この端末のお気に入りを消す）。以前はお気に入りの画面の下にあった。
  * 引き継ぎの操作の結果（$flash の where が transfer）は、ご意見の欄ではなくここに出す。
  */
-$transferFlash = $flash !== null && $flash['where'] === 'transfer' ? $flash : null;
+$transferFlash = $flash !== null && str_starts_with($flash['where'], 'transfer') ? $flash : null;
 $flash = $transferFlash === null ? $flash : null;
 ?>
 <section class="settings-group" id="group-device" aria-labelledby="group-device-title" data-spy>
@@ -198,7 +198,7 @@ $howtoImages = [
 <section class="panel" id="feedback" aria-labelledby="feedback-title">
     <h2 class="panel__title" id="feedback-title"><?= $t('feedback.title') ?></h2>
     <?php if ($flash !== null) : ?>
-        <p class="alert alert--<?= $e($flash['type']) ?>" role="alert"><?= $e($flash['message']) ?></p>
+        <p class="alert alert--<?= $e($flash['type']) ?>" role="alert" data-reveal><?= $e($flash['message']) ?></p>
     <?php endif; ?>
     <p class="panel__note"><?= $t('feedback.lead') ?></p>
     <form class="feedback" method="post" action="<?= $view->url('settings.feedback') ?>">

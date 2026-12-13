@@ -28,12 +28,18 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-/* ページの中の移動はなめらかに（OS の「視差を減らす」設定では、すぐ移る）。 */
-html { scroll-behavior: smooth; }
+/* ページの中の移動はなめらかに（OS の「視差を減らす」設定では、すぐ移る）。
+   読み込みの途中（ボタンを押したあとの「#…」への移動）まで滑ると、最上部から下りてくる動きになって
+   目が疲れるので、読み終わってから app.js が .dt-smooth を付ける。 */
+html.dt-smooth { scroll-behavior: smooth; }
 
 @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
+    html.dt-smooth { scroll-behavior: auto; }
 }
+
+/* ボタンを押したあと、押す前の位置へ戻すまでは中身を隠す（最上部が一瞬見えないように。app.js）。 */
+html.dt-restoring { background: var(--dt-bg); }
+html.dt-restoring body { visibility: hidden; }
 
 /* 押せる物は、ダブルタップの拡大を待たずにすぐ反応させる。 */
 a, button, summary, label, input, select, textarea { touch-action: manipulation; }
@@ -4508,3 +4514,6 @@ body.has-tabbar {
 .refresh-pill--failed {
     border-color: var(--dt-gold, #ffc94d);
 }
+
+/* コード・リンクの入力の結果（「引き継ぐ」のすぐ下）。 */
+.transfer__result { margin: 12px 0 0; }

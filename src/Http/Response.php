@@ -31,6 +31,24 @@ final class Response
         return $this;
     }
 
+    /**
+     * 送り先（Location）の「#…」を外す。画面の位置を app.js が戻すとき、ブラウザが
+     * 目印まで画面を動かさないようにする（Kernel が KEEP_SCROLL_FIELD を見て呼ぶ）。
+     */
+    public function withoutFragment(): self
+    {
+        if (isset($this->headers['Location'])) {
+            $this->headers['Location'] = explode('#', $this->headers['Location'], 2)[0];
+        }
+
+        return $this;
+    }
+
+    public function header(string $name): ?string
+    {
+        return $this->headers[$name] ?? null;
+    }
+
     public function status(): int
     {
         return $this->status;

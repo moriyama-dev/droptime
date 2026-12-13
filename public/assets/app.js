@@ -658,7 +658,12 @@
 
             input.value = items[index].name;
             close();
-            form.submit();
+            // requestSubmit は submit の合図を出す（画面の位置を覚える仕組みが動く）。古いブラウザは submit。
+            if (form.requestSubmit) {
+                form.requestSubmit();
+            } else {
+                form.submit();
+            }
         }
 
         function render(data, query) {
@@ -1429,4 +1434,153 @@
     } else {
         refresh();
     }
+})();
+
+/*
+ * ボタンを押したり、同じ画面の表示を変えたりしたあと、画面を上下に動かさない（2026-12-12 Yoshi の指示）。
+ *
+ * フォームを送ると画面ぜんたいを読み直すので、ブラウザは最上部から描き直し、送り先に「#…」があれば
+ * そこまで滑って下りていた。目が疲れるので、次のようにする。
+ *   1. 送る直前（同じ画面のリンクを押す直前も）に、今の画面の位置を sessionStorage に覚える。
+ *      POST のフォームには印（_dt_keep=1）を足し、サーバーは送り先の「#…」を外す（src/Http/Kernel.php）。
+ *      同じ画面へのリンクも「#…」を外して開く。
+ *   2. 同じ画面に戻ってきたら、描く前に覚えた位置へ戻す（戻すまでは中身を隠しておくので、最上部は見えない）。
+ *   3. 新しく出たもの（[data-reveal]。作った直後の QR コード・コード、結果のお知らせ）が画面からはみ出して
+ *      いれば、その分だけ少しずらして見せる。
+ * なめらかに動くのは、読み終わったあとのページ内の移動だけ（html.dt-smooth。app.css）。読み込みの途中の
+ * 目印への移動は、すぐ移る。JavaScript が無ければ、これまでどおり「#…」の目印へ飛ぶ。
+ */
+(function () {
+    'use strict';
+
+    var KEY = 'dt-keep-scroll';
+    var FIELD = '_dt_keep';
+    var root = document.documentElement;
+    var store = null;
+
+    try {
+        store = window.sessionStorage;
+        store.setItem(KEY + '-test', '1');
+        store.removeItem(KEY + '-test');
+    } catch (e) {
+        store = null; // プライベートブラウズなど。位置は戻さない（これまでどおり）。
+    }
+
+    // 読み終わってから、ページ内の移動をなめらかにする。
+    window.addEventListener('load', function () {
+        window.requestAnimationFrame(function () {
+            root.classList.add('dt-smooth');
+        });
+    });
+
+    if (!store) {
+        return;
+    }
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ── 2. 戻ってきたら、覚えた位置へ ─────────────────────────────
+    var saved = null;
+
+    try {
+        saved = JSON.parse(store.getItem(KEY) || 'null');
+    } catch (e) {
+        saved = null;
+    }
+
+    store.removeItem(KEY);
+
+    if (saved && saved.path === window.location.pathname && typeof saved.y === 'number'
+        && Date.now() - saved.at < 20000) {
+        root.classList.add('dt-restoring');
+
+        var done = false;
+        var restore = function () {
+            if (done) {
+                return;
+            }
+
+            done = true;
+            window.scrollTo(0, saved.y);
+            root.classList.remove('dt-restoring');
+
+            var reveal = document.querySelector('[data-reveal]');
+
+            if (!reveal) {
+                return;
+            }
+
+            var box = reveal.getBoundingClientRect();
+            var bottom = window.innerHeight - 16;
+            var shift = 0;
+
+            if (box.bottom > bottom) {
+                // 下にはみ出している。上端が画面の上に隠れない範囲で、はみ出した分だけ下げる。
+                shift = Math.min(box.bottom - bottom, Math.max(0, box.top - 90));
+            } else if (box.top < 70) {
+                shift = box.top - 90; // 上に隠れている（上部の帯の下に出す）。
+            }
+
+            if (shift !== 0) {
+                window.scrollBy({ top: shift, behavior: reduce ? 'auto' : 'smooth' });
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', restore);
+        window.setTimeout(restore, 2000); // 万一 DOMContentLoaded を逃しても、隠したままにしない。
+    }
+
+    // ── 1. 送る直前に、今の位置を覚える ──────────────────────────
+    function remember() {
+        try {
+            store.setItem(KEY, JSON.stringify({ path: window.location.pathname, y: window.scrollY, at: Date.now() }));
+        } catch (e) {
+            // 覚えられなければ、これまでどおり。
+        }
+    }
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+
+        if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.hasAttribute('data-no-keep-scroll')) {
+            return;
+        }
+
+        remember();
+
+        if ((form.getAttribute('method') || 'get').toLowerCase() === 'post' && !form.querySelector('input[name="' + FIELD + '"]')) {
+            var mark = document.createElement('input');
+            mark.type = 'hidden';
+            mark.name = FIELD;
+            mark.value = '1';
+            form.appendChild(mark);
+        }
+    });
+
+    // 同じ画面で表示だけを変えるリンク（成績の年齢の幅など。?… が変わる）。
+    document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        var link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+
+        if (!link || link.target || link.hasAttribute('download') || link.hasAttribute('data-no-keep-scroll')) {
+            return;
+        }
+
+        var url = new URL(link.href, window.location.href);
+
+        if (url.origin !== window.location.origin || url.pathname !== window.location.pathname
+            || url.search === window.location.search) {
+            return; // 別の画面、またはページ内の目印だけのリンク。
+        }
+
+        remember();
+
+        if (url.hash) {
+            event.preventDefault();
+            window.location.assign(url.href.split('#')[0]);
+        }
+    });
 })();

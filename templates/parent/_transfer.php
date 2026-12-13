@@ -16,15 +16,19 @@ use DropTime\Support\View;
  * @var bool $hasFavorites この端末にお気に入りが 1 人以上いるか（いなければ送る側と消す欄は出さない）
  * @var string|null $issuedCode
  * @var array{qrSvg: ?string, url: string, qrMinutes: int, urlHours: int}|null $issuedLink
- * @var array{type: string, message: string, where: string}|null $flash 引き継ぎの操作の結果（where が transfer のとき）
+ * @var array{type: string, message: string, where: string}|null $flash 引き継ぎの操作の結果（where が transfer・transfer-import のとき）
+ *
+ * 新しく出たもの（作った直後のコード・リンク、結果のお知らせ）には data-reveal を付ける。ボタンを押した位置のまま
+ * 描いたあと、はみ出していれば app.js がその分だけずらして見せる。
  * @var DropTime\Support\View $view
  */
 $e = static fn (mixed $v): string => View::e($v);
 $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
 ?>
 <div id="transfer" class="transfer">
-<?php if ($flash !== null) : ?>
-    <p class="alert alert--<?= $e($flash['type']) ?>" role="alert"><?= $e($flash['message']) ?></p>
+<?php // 引き継ぎの操作の結果。コード・リンクの入力の結果は、その欄の「引き継ぐ」のすぐ下に出す。 ?>
+<?php if ($flash !== null && $flash['where'] !== 'transfer-import') : ?>
+    <p class="alert alert--<?= $e($flash['type']) ?>" role="alert" data-reveal><?= $e($flash['message']) ?></p>
 <?php endif; ?>
 
 <?php // まだ 1 人もいなければ、別の端末へ送るものが無いので、受け取る側だけを出す。 ?>
@@ -38,7 +42,7 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
         </form>
         <?php // 作った直後の QR コードとリンクも、押したボタンのすぐ下に出す（画面もここへ合わせる・#issued-link）。 ?>
         <?php if ($issuedLink !== null) : ?>
-            <div class="issued-code link-issued" id="issued-link" role="status">
+            <div class="issued-code link-issued" id="issued-link" role="status" data-reveal>
                 <p class="issued-code__label"><?= $t('fav.link_title') ?></p>
                 <?php if ($issuedLink['qrSvg'] !== null) : ?>
                     <h3 class="link-issued__how"><?= $t('fav.link_qr_title') ?></h3>
@@ -69,7 +73,7 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
         // 以前は欄のいちばん上に出していて、押しても何も起きないように見えた。
         ?>
         <?php if ($issuedCode !== null) : ?>
-            <div class="issued-code" id="issued-code" role="status">
+            <div class="issued-code" id="issued-code" role="status" data-reveal>
                 <p class="issued-code__label"><?= $t('fav.issued_title') ?></p>
                 <p class="code-display time"><?= $e($issuedCode) ?></p>
                 <p class="panel__note"><?= $t('fav.issued_note') ?></p>
@@ -89,6 +93,9 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
         </label>
         <button type="submit" class="button"><?= $t('fav.claim_button') ?></button>
     </form>
+    <?php if ($flash !== null && $flash['where'] === 'transfer-import') : ?>
+        <p class="alert alert--<?= $e($flash['type']) ?> transfer__result" role="alert" data-reveal><?= $e($flash['message']) ?></p>
+    <?php endif; ?>
     <p class="panel__note"><?= $t('fav.claim_note') ?></p>
 </section>
 
