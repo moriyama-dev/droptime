@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# コンテナを作り直して起動する（Dockerfile が変わっていなければ作り直しは一瞬）。git pull のあとに動かす。
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+compose build -q
+compose up -d --wait

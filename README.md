@@ -184,7 +184,8 @@ Chrome for Testing の headless shell と、足りない共有ライブラリ・
 
 ## 記録の自動取得（常時起動 VM の cron）
 
-常時起動 VM の cron が毎時（トロント 7〜21 時）`bin/fetch-latest.php` を動かし、次を行う。
+常時起動 VM の cron が毎時（トロント 7〜21 時）`bin/fetch-latest.php` を動かし、次を行う
+（常時起動 VM では Docker のコンテナの中で動く。[deploy/worker/README.md](deploy/worker/README.md)）。
 本番の管理画面には、取得の結果とログだけが出る（常時起動 VM が同期のたびに写す。取得を始めるボタンは 2026-12-11 に外した）。
 
 1. 速報サイト（results.swimmeets.ca）のフォルダ一覧を読み、**全部の大会**（古い大会も、前回クラブの選手が出ていなかった大会も）について
@@ -194,7 +195,7 @@ Chrome for Testing の headless shell と、足りない共有ライブラリ・
 4. クラブ（`config/config.php` の `fetch.club_code`。既定は無く、空なら止まる）の選手が 1 人でも載っていれば、取り込んで **確認画面を通さずに DB へ投入**する
 5. 新しく投入した大会は、出典の証拠（大会ページ・原本・お気に入り選手が載ったページ）も保存する
 
-手で実行してもよい（常時起動 VM で）:
+手で実行してもよい（常時起動 VM では `deploy/worker/run php bin/fetch-latest.php` のように、コンテナの中で）:
 
 ```bash
 php bin/fetch-latest.php                    # 全大会を確認し、中身が変わった大会を読み直す

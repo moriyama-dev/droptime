@@ -86,7 +86,7 @@ Web から届かない（公開しているのは `public/` だけ）。ファ�
 # 本番の cron（crontab -e。DreamHost の cron は太平洋時間）
 0 1 * * * cd /home/droptime/droptime.takumi.ca && /usr/bin/php bin/backup.php --dir=var/backups/daily --keep=30 >> var/logs/backup-daily.log 2>&1 # droptime-backup-daily
 # 常時起動 VM の cron（トロント時間）
-30 4 * * * /home/yoshi/droptime/bin/backup-worker-files.sh >/dev/null 2>&1 # droptime-backup-files
+30 4 * * * /home/yoshi/droptime/deploy/worker/run bin/backup-worker-files.sh >/dev/null 2>&1 # droptime-backup-files
 ```
 
 - 常時起動 VM の DB は本番の大会データと同じもの（同期で運ぶ）なので、本番の毎日のバックアップに含まれる
@@ -140,6 +140,11 @@ bin/pull-from-worker.sh                                         # 開発用 VM �
 開発用 VM の DB と `var/`（fetch・manual・evidence・sync・uploads）とヘッドレス Chrome（`~/.local/share/headless-chrome`）を写した。
 `config/config.php` は取得と同期に要るものだけ（合言葉・通知の鍵は空）。本番への ssh の鍵と `droptime-prod` の Host を置いた。
 コードは `deploy.sh` が反映の後に `git pull --ff-only` とマイグレーションで揃える。
+
+2026-12-13 から、常時起動 VM の PHP・Chrome・MySQL は Docker のコンテナで動かす（`deploy/worker/`・使い方は
+[deploy/worker/README.md](../deploy/worker/README.md)）。OS の更新（Ubuntu 26.04）で PHP が消え、大会中に取得が止まったため。
+cron は `deploy/worker/run <コマンド>` でコンテナの中で動かし、`deploy.sh` は反映の後に `deploy/worker/up` で作り直す。
+OS の MySQL は止めた（`systemctl disable --now mysql`・データは残してある）。
 
 ### 大会当日のカウントダウンの補正（`bin/live-progress.php`・本番の cron）
 

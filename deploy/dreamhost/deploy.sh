@@ -110,5 +110,6 @@ ssh "$DH_SSH" "cd $DH_DIR && $DH_PHP bin/check-prod.php"
 
 if [ "$WORKER" = 1 ]; then
   echo "== 9. 常時起動 VM のコードを揃える"
-  ssh "$WORKER_SSH" "cd droptime && git pull -q --ff-only && php bin/migrate.php && git describe --always"
+  # 常時起動 VM の DropTime は Docker のコンテナで動く（deploy/worker/）。Dockerfile が変われば作り直す。
+  ssh "$WORKER_SSH" "cd droptime && git pull -q --ff-only && deploy/worker/up && deploy/worker/run php bin/migrate.php && git describe --always"
 fi

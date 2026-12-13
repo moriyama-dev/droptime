@@ -75,7 +75,10 @@ git config core.hooksPath .githooks
 
 - 大会データの正は **常時起動 VM**（ssh の Host 名 `droptime-worker`・アプリは `~/droptime`）。2026-12-11 に開発用 VM から移した。
   開発用 VM は必要なときだけ起動するため、止まっている間に大会を取りこぼさないようにした（12/9〜12/11 に実際に取りこぼした）。
-- 常時起動 VM の cron が動かすもの（Yoshi の確認は待たない・2026-10-26 Yoshi の指示）:
+- 常時起動 VM の DropTime は **Docker のコンテナ**で動く（2026-12-13 から・`deploy/worker/`・PHP 8.4・Chromium・MySQL 8.4）。
+  常時起動 VM で PHP を動かすときは `deploy/worker/run php bin/...`（OS の `php` は使わない。OS の MySQL は止めてある）。
+  DB のパスワードはリポジトリの外の `~/.config/droptime-worker/db.env`。Dockerfile を変えたら `deploy/worker/up`（deploy.sh も行う）。
+- 常時起動 VM の cron が動かすもの（Yoshi の確認は待たない・2026-10-26 Yoshi の指示。どれも `deploy/worker/run` でコンテナの中で動く）:
   - 毎時 5 分（トロント 7〜21 時・`# droptime-fetch`）`bin/fetch-latest.php`。速報サイト・主催クラブの大会ページ・
     主催クラブの速報（ヘッドレス Chrome）を確認して取り込み、出典の証拠も撮る。ログは `var/logs/fetch-cron.log`。
   - 10 分ごと（2・12・22…分、トロント 7〜21 時・`# droptime-fetch-host-live`）`bin/fetch-latest.php --host-live` → `bin/sync-prod.sh`。

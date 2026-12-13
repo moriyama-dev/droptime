@@ -1,0 +1,3 @@
+#!/bin/sh
+# DropTime の取得・出典の証拠で使う Chrome（Debian の chromium を、画面なしで開く）。
+exec /usr/bin/chromium --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --hide-scrollbars "$@"

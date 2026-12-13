@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# コンテナの中でコマンドを動かす。例: deploy/worker/run php bin/fetch-latest.php
+# 常時起動 VM の cron・deploy.sh・開発用 VM の pull-from-worker.sh がこれを使う。
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+exec sudo -n env "${COMPOSE_ENV[@]}" docker compose -f "$WORKER_DIR/compose.yaml" exec -T app "$@"

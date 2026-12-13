@@ -1,0 +1,49 @@
+# 常時起動 VM の DropTime（取得・同期）。使い方は deploy/worker/README.md。
+# 直接 docker compose を打たず、deploy/worker/up と deploy/worker/run を使う（パスと秘密の置き場所を渡すため）。
+name: droptime-worker
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    env_file: ${DROPTIME_SECRETS:?}/db.env
+    environment:
+      MYSQL_DATABASE: droptime
+      MYSQL_USER: droptime
+      TZ: America/Toronto
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build:
+      context: .
+      args:
+        APP_UID: ${DROPTIME_UID:?}
+        APP_GID: ${DROPTIME_GID:?}
+        APP_HOME: ${DROPTIME_HOME:?}
+    image: droptime-worker:latest
+    init: true
+    restart: unless-stopped
+    command: ["sleep", "infinity"]
+    working_dir: ${DROPTIME_DIR:?}
+    environment:
+      TZ: America/Toronto
+      HOME: ${DROPTIME_HOME:?}
+    shm_size: 1gb
+    volumes:
+      # コードと var/ は常時起動 VM と同じパスで見せる（状態ファイルに絶対パスが入っているため）。
+      - ${DROPTIME_DIR:?}:${DROPTIME_DIR:?}
+      # 本番（DreamHost）への ssh の鍵と設定。読むだけ。
+      - ${DROPTIME_HOME:?}/.ssh:${DROPTIME_HOME:?}/.ssh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql:
