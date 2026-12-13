@@ -4397,6 +4397,10 @@ body.has-tabbar {
 
 .issued-code .code-display { margin: 6px 0; }
 .issued-code .panel__note { margin-bottom: 0; }
+/* QR コード・リンクの枠は、説明が何段もあるので段の間をあける（最後の注意だけ詰める）。 */
+.issued-code.link-issued .panel__note { margin-bottom: 10px; }
+.issued-code.link-issued .link-issued__caution { margin-bottom: 0; }
+.issued-code.link-issued .link-issued__how:first-of-type { margin-top: 8px; }
 
 .transfer__alt { margin-top: 16px; }
 

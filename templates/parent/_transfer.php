@@ -10,7 +10,7 @@ use DropTime\Support\View;
  * 「設定」の「端末の引き継ぎ」。お気に入りを別の端末で使う（送る・受け取る）と、この端末のお気に入りを消す。
  * 以前はお気に入りの画面のいちばん下にあった。操作は FavoritesController が受け、ここ（#transfer）へ戻してくる。
  *
- * 作った直後のリンク（QR コード）は欄の上に、コードは「コードを作る」のボタンのすぐ下に、1 回だけ出す（TransferIssued）。QR コードの SVG は
+ * 作った直後の QR コード・リンクと、コードは、それぞれ押したボタンのすぐ下に 1 回だけ出す（TransferIssued）。QR コードの SVG は
  * QrCode::svg が作ったもので、利用者の入力を含まない。コピーと共有のボタンは public/assets/app.js が動かす。
  *
  * @var bool $hasFavorites この端末にお気に入りが 1 人以上いるか（いなければ送る側と消す欄は出さない）
@@ -27,29 +27,6 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
     <p class="alert alert--<?= $e($flash['type']) ?>" role="alert"><?= $e($flash['message']) ?></p>
 <?php endif; ?>
 
-<?php if ($issuedLink !== null) : ?>
-    <section class="panel panel--highlight link-issued" id="issued-link">
-        <h2 class="panel__title"><?= $t('fav.link_title') ?></h2>
-        <?php if ($issuedLink['qrSvg'] !== null) : ?>
-            <h3 class="link-issued__how"><?= $t('fav.link_qr_title') ?></h3>
-            <p class="panel__note"><?= $t('fav.link_qr_note', $issuedLink['qrMinutes']) ?></p>
-            <div class="link-issued__qr"><?= $issuedLink['qrSvg'] ?></div>
-        <?php endif; ?>
-        <h3 class="link-issued__how"><?= $t('fav.link_url_title') ?></h3>
-        <p class="panel__note"><?= $t('fav.link_url_note', $issuedLink['urlHours']) ?></p>
-        <div data-copy>
-            <p class="link-issued__url" data-copy-source><?= $e($issuedLink['url']) ?></p>
-            <p class="link-issued__actions">
-                <button type="button" class="button" data-copy-button
-                    data-text-done="<?= $t('fav.link_copied') ?>" hidden><?= $t('fav.link_copy') ?></button>
-                <button type="button" class="button button--quiet" data-share-button
-                    data-share-url="<?= $e($issuedLink['url']) ?>" hidden><?= $t('fav.link_share') ?></button>
-            </p>
-        </div>
-        <p class="panel__note link-issued__caution"><?= $t('fav.link_caution') ?></p>
-    </section>
-<?php endif; ?>
-
 <?php // まだ 1 人もいなければ、別の端末へ送るものが無いので、受け取る側だけを出す。 ?>
 <?php if ($hasFavorites) : ?>
     <section class="panel" aria-labelledby="export-title">
@@ -59,6 +36,29 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
             <?= Csrf::field() ?>
             <button type="submit" class="button"><?= $t('fav.link_button') ?></button>
         </form>
+        <?php // 作った直後の QR コードとリンクも、押したボタンのすぐ下に出す（画面もここへ合わせる・#issued-link）。 ?>
+        <?php if ($issuedLink !== null) : ?>
+            <div class="issued-code link-issued" id="issued-link" role="status">
+                <p class="issued-code__label"><?= $t('fav.link_title') ?></p>
+                <?php if ($issuedLink['qrSvg'] !== null) : ?>
+                    <h3 class="link-issued__how"><?= $t('fav.link_qr_title') ?></h3>
+                    <p class="panel__note"><?= $t('fav.link_qr_note', $issuedLink['qrMinutes']) ?></p>
+                    <div class="link-issued__qr"><?= $issuedLink['qrSvg'] ?></div>
+                <?php endif; ?>
+                <h3 class="link-issued__how"><?= $t('fav.link_url_title') ?></h3>
+                <p class="panel__note"><?= $t('fav.link_url_note', $issuedLink['urlHours']) ?></p>
+                <div data-copy>
+                    <p class="link-issued__url" data-copy-source><?= $e($issuedLink['url']) ?></p>
+                    <p class="link-issued__actions">
+                        <button type="button" class="button" data-copy-button
+                            data-text-done="<?= $t('fav.link_copied') ?>" hidden><?= $t('fav.link_copy') ?></button>
+                        <button type="button" class="button button--quiet" data-share-button
+                            data-share-url="<?= $e($issuedLink['url']) ?>" hidden><?= $t('fav.link_share') ?></button>
+                    </p>
+                </div>
+                <p class="panel__note link-issued__caution"><?= $t('fav.link_caution') ?></p>
+            </div>
+        <?php endif; ?>
         <p class="panel__note transfer__alt"><?= $t('fav.code_alt_note') ?></p>
         <form method="post" action="<?= $view->url('favorites.code') ?>">
             <?= Csrf::field() ?>
