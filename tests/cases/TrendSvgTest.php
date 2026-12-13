@@ -20,7 +20,7 @@ return [
         Assert::true(str_contains($svg, 'trend--faster'));
         Assert::true(str_contains($svg, 'trend__line'), '前回までの線');
         Assert::same(1, preg_match('/class="trend__step"[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/', $svg, $m));
-        Assert::true((float) $m[2] < (float) $m[1], '上ほど速い');
+        Assert::true((float) $m[2] > (float) $m[1], '下ほど速い');
         Assert::true(str_contains($svg, '>12/12</text>'), '泳いだ日を月/日で');
         Assert::true(str_contains($svg, '>49.90</text>'), '今回のタイム');
         Assert::true(str_contains($svg, 'aria-label="これまで"'));

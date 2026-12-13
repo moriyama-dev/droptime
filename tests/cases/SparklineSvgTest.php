@@ -20,14 +20,14 @@ return [
     '1 点では描かない' => static function (): void {
         Assert::same('', SparklineSvg::render([['time_cs' => 4512, 'is_pb' => true]]));
     },
-    '上ほど速い（縮めたら線が上がる）' => static function (): void {
+    '下ほど速い（縮めたら線が下がる）' => static function (): void {
         $svg = SparklineSvg::render([
             ['time_cs' => 4512, 'is_pb' => true],
             ['time_cs' => 4380, 'is_pb' => true],
         ]);
 
         Assert::same(1, preg_match('/points="([\d.]+),([\d.]+) ([\d.]+),([\d.]+)"/', $svg, $m));
-        Assert::true((float) $m[4] < (float) $m[2], '速い 2 回目のほうが上（y が小さい）');
+        Assert::true((float) $m[4] > (float) $m[2], '速い 2 回目のほうが下（y が大きい）');
         Assert::true((float) $m[3] > (float) $m[1], '左から右へ進む');
     },
     '最後が自己ベストなら金色の点だけ、違えば最後の回にも点を打つ' => static function (): void {

@@ -9,7 +9,7 @@ use DropTime\Domain\SwimTime;
 /**
  * 1 つの種目の「これまで」を、前回 → 今回の 1 区間を目立たせて描く小さな折れ線（成績タブ ① のカード）。
  *
- * 縦は上ほど速い（LineChartSvg・SparklineSvg と同じ）。横は泳いだ順に等間隔。
+ * 縦は下ほど速い（タイムが縮めば線が下がる。LineChartSvg・SparklineSvg と同じ）。横は泳いだ順に等間隔。
  * 前回 → 今回の区間だけを太く描き、速くなれば金色、遅くなれば灰色の点線にする。
  * 今回の点の上（または下）にタイム、各点の下に泳いだ日（月/日）を添える。
  *
@@ -48,7 +48,7 @@ final class TrendSvg
             $x = self::PAD_X + $index / ($count - 1) * $plotW;
             $y = $slowest === $fastest
                 ? self::PAD_TOP + $plotH / 2
-                : self::PAD_TOP + ($time - $fastest) / ($slowest - $fastest) * $plotH;
+                : self::PAD_TOP + ($slowest - $time) / ($slowest - $fastest) * $plotH;
             $points[] = [$x, $y];
         }
 

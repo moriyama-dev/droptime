@@ -23,6 +23,15 @@ return [
         Assert::same(2, substr_count($svg, 'chart__pb-ring'), 'PB マークが 2 つ');
         Assert::true(str_contains($svg, 'role="img"'));
     },
+    '下ほど速い（縮めたら線が下がる・右肩下がり）' => static function (): void {
+        $svg = LineChartSvg::render(chartShape([
+            ['date' => '2025-10-19', 'time_cs' => 4512, 'is_pb' => true],
+            ['date' => '2026-02-08', 'time_cs' => 4380, 'is_pb' => true],
+        ]));
+
+        Assert::same(1, preg_match('/class="chart__line" points="[\d.]+,([\d.]+) [\d.]+,([\d.]+)"/', $svg, $m));
+        Assert::true((float) $m[2] > (float) $m[1], '速い 2 回目のほうが下（y が大きい）');
+    },
     '1 点では描かない' => static function (): void {
         Assert::same('', LineChartSvg::render(chartShape([
             ['date' => '2025-10-19', 'time_cs' => 4512, 'is_pb' => true],

@@ -147,7 +147,7 @@ return [
     'prog.best' => 'Best',
     'prog.first' => 'first swim',
     'prog.single' => 'Only one swim so far — the chart starts from the second one.',
-    'prog.footnote' => 'Higher on the chart means faster (time dropped). ◎ marks a new personal best. Times in different courses (SCM / LCM / SCY) get separate charts.',
+    'prog.footnote' => 'Lower on the chart means faster (time dropped). ◎ marks a new personal best. Times in different courses (SCM / LCM / SCY) get separate charts.',
     'prog.pb' => 'Personal best',
     'prog.chart_aria' => 'Progression for %s',
 

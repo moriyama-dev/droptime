@@ -10,7 +10,7 @@ use DropTime\Support\Lang;
 /**
  * タイム推移の折れ線グラフ。ライブラリを使わず PHP で SVG を組み立てる。
  *
- * 縦軸はタイムで、上ほど速い（タイムを縮める＝上がる）。自己ベストを
+ * 縦軸はタイムで、下ほど速い（タイムを縮める＝下がる。2026-12-13 Yoshi の指示）。自己ベストを
  * 更新した回には強調マークを付ける。SVG はページに直接埋め込まれ、
  * 色は CSS カスタムプロパティ（クラブカラー）を継承する。
  *
@@ -63,10 +63,10 @@ final class LineChartSvg
         $height = self::PAD_TOP + $plotH + self::PAD_BOTTOM + ($peers !== null ? self::LEGEND_HEIGHT : 0);
 
         $toX = static fn (float $u): float => self::PAD_LEFT + $u * $plotW;
-        // 上ほど速い: 最小タイム（速い）が上端、最大タイム（遅い）が下端。
+        // 下ほど速い: 最大タイム（遅い）が上端、最小タイム（速い）が下端。
         $toY = static fn (int $cs): float => $yMax === $yMin
             ? self::PAD_TOP + $plotH / 2
-            : self::PAD_TOP + (1 - ($yMax - $cs) / ($yMax - $yMin)) * $plotH;
+            : self::PAD_TOP + ($yMax - $cs) / ($yMax - $yMin) * $plotH;
 
         $svg = [];
         $ariaLabel = self::e(Lang::t('prog.chart_aria', $shape['label']));

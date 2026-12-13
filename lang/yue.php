@@ -147,7 +147,7 @@ return [
     'prog.best' => '最佳',
     'prog.first' => '首次紀錄',
     'prog.single' => '暫時只有一次紀錄，第二次開始先有圖表。',
-    'prog.footnote' => '圖表越高代表越快（時間跌咗）。◎ 係刷新個人最佳嘅一次。唔同池（SCM / LCM / SCY）嘅時間會分開唔同圖表。',
+    'prog.footnote' => '圖表越低代表越快（時間跌咗）。◎ 係刷新個人最佳嘅一次。唔同池（SCM / LCM / SCY）嘅時間會分開唔同圖表。',
     'prog.pb' => '刷新個人最佳',
     'prog.chart_aria' => '%s 嘅成績進步',
 

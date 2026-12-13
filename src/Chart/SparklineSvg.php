@@ -11,7 +11,7 @@ namespace DropTime\Chart;
  * 「だんだん上がっている」が見えるよう、行の中にこの線を置く。
  * 開くと、目盛りつきの大きなグラフ（LineChartSvg）が出る。
  *
- * 縦は LineChartSvg と同じで、上ほど速い。横は泳いだ順に等間隔
+ * 縦は LineChartSvg と同じで、下ほど速い。横は泳いだ順に等間隔
  * （小さい図なので、日付の間隔より回数の流れを見せる）。
  * 自己ベストの回に金色の点、いちばん新しい回に輪の点を打つ。
  *
@@ -46,10 +46,10 @@ final class SparklineSvg
 
         foreach ($times as $index => $time) {
             $x = self::PAD_X + $index / ($count - 1) * $plotW;
-            // 上ほど速い。全部同じタイムなら真ん中に 1 本。
+            // 下ほど速い（縮めたら線が下がる）。全部同じタイムなら真ん中に 1 本。
             $y = $slowest === $fastest
                 ? self::HEIGHT / 2
-                : self::PAD_Y + ($time - $fastest) / ($slowest - $fastest) * $plotH;
+                : self::PAD_Y + ($slowest - $time) / ($slowest - $fastest) * $plotH;
             $points[] = [$x, $y];
         }
 
