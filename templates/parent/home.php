@@ -99,9 +99,42 @@ $countdown = static function (array $live) use ($t): string {
                                                     <span class="countdown__result-place"><?= $t('common.place', (int) $result['place']) ?></span>
                                                 <?php endif; ?>
                                             </span>
-                                            <?php if ($seed !== null && $swum < $seed) : ?>
+                                            <?php
+                                            // 前回の同じ種目（同じ距離・泳法・プール）との比較。成績タブの ① と同じ計算（LatestComparison）。
+                                            $compare = $entry['compare'] ?? null;
+                                            $gap = $compare['gap_cs'] ?? null;
+                                            ?>
+                                            <?php if ($gap !== null) : ?>
+                                                <span class="race-compare">
+                                                    <span class="race-compare__head">
+                                                        <?php if ($gap > 0) : ?>
+                                                            <span class="race-compare__gain"><?= $t('home.cd_vs_prev') ?> <?= $t('cmp.faster', SwimTime::formatGap((int) $gap)) ?></span>
+                                                        <?php elseif ($gap === 0) : ?>
+                                                            <span class="race-compare__quiet"><?= $t('cmp.same') ?></span>
+                                                        <?php else : ?>
+                                                            <span class="race-compare__quiet time"><?= $t('cmp.slower', SwimTime::formatDelta(-(int) $gap)) ?></span>
+                                                        <?php endif; ?>
+                                                        <?php if ($compare['swim']['is_pb']) : ?>
+                                                            <span class="fact fact--pb">PB</span>
+                                                        <?php endif; ?>
+                                                    </span>
+                                                    <span class="race-compare__scale" aria-hidden="true">
+                                                        <span><?= $t('cmp.scale_slower') ?></span><span><?= $t('cmp.prev') ?></span><span><?= $t('cmp.scale_faster') ?></span>
+                                                    </span>
+                                                    <?= DropTime\Chart\GapBarSvg::render((int) $gap, (float) $compare['gap_scale']) ?>
+                                                    <span class="race-compare__times">
+                                                        <?= $t('cmp.prev') ?> <span class="time"><?= $e(SwimTime::format((int) $compare['previous']['time_cs'])) ?></span>
+                                                        → <?= $t('cmp.now') ?> <strong class="time"><?= $e(SwimTime::format($swum)) ?></strong>
+                                                    </span>
+                                                    <span class="race-compare__when"><?= $t('cmp.prev_when', $compare['previous']['held_on'] ?? $compare['previous']['date'], $compare['previous']['meet_name']) ?></span>
+                                                </span>
+                                            <?php elseif ($compare !== null && $compare['previous'] === null) : ?>
+                                                <span class="race-compare__first"><?= $t('cmp.first') ?></span>
+                                            <?php elseif ($seed !== null && $swum < $seed) : ?>
                                                 <span class="countdown__drop"><?= $t('home.cd_vs_seed') ?> <?= $t('cmp.faster', ltrim(SwimTime::formatDelta($swum - $seed), '-')) ?></span>
                                             <?php endif; ?>
+                                        <?php else : ?>
+                                            <span class="countdown__sub countdown__waiting"><?= $t('home.cd_waiting_result') ?></span>
                                         <?php endif; ?>
                                         <span class="countdown__sub"><?= $t('home.cd_done_at', $live['time']) ?></span>
                                     <?php elseif ($live['status'] === 'upcoming' && !empty($live['official'])) : ?>

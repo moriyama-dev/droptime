@@ -4517,3 +4517,53 @@ body.has-tabbar {
 
 /* コード・リンクの入力の結果（「引き継ぐ」のすぐ下）。 */
 .transfer__result { margin: 12px 0 0; }
+
+/* ── スケジュールの「泳ぎ終わりました」: 前回の同じ種目との比較 ───────────── */
+/* 大会の当日は 1 分おきに読み直すので、棒が毎回伸び直さないよう動きは付けない。 */
+.race-compare {
+    display: block;
+    margin-top: 8px;
+}
+
+.race-compare__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.race-compare__gain { color: var(--dt-gold); font-weight: 700; }
+.race-compare__quiet { color: var(--dt-text-muted); font-size: 0.9rem; }
+
+.race-compare__scale {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    margin: 6px 0 2px;
+    color: var(--dt-text-muted);
+    font-size: 0.72rem;
+}
+
+.race-compare__scale > :last-child { text-align: right; }
+.race-compare .gap-bar__fill { animation: none; }
+
+.race-compare__times {
+    display: block;
+    margin-top: 4px;
+    color: var(--dt-text-muted);
+    font-size: 0.9rem;
+}
+
+.race-compare__times strong { color: var(--dt-text); }
+
+.race-compare__when {
+    display: block;
+    color: var(--dt-text-muted);
+    font-size: 0.75rem;
+}
+
+.race-compare__first {
+    display: block;
+    margin-top: 4px;
+    color: var(--dt-text-muted);
+    font-size: 0.85rem;
+}

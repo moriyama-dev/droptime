@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace DropTime\Http\Controllers;
 
+use DropTime\Domain\LatestComparison;
 use DropTime\Domain\LiveSchedule;
+use DropTime\Domain\Progression;
 use DropTime\Http\Controller;
 use DropTime\Http\ProfileSession;
 use DropTime\Http\Request;
@@ -13,6 +15,7 @@ use DropTime\Http\TestClock;
 use DropTime\Push\WebPush;
 use DropTime\Repository\FavoriteRepository;
 use DropTime\Repository\RacePlanRepository;
+use DropTime\Repository\SwimmerRepository;
 use DropTime\Support\Clock;
 
 /**
@@ -107,14 +110,53 @@ final class HomeController extends Controller
         }
 
         $results = $favorites->resultsFor($pairs);
+        $comparisons = $this->comparisons($groups, $results);
 
         foreach ($groups as $g => $group) {
             foreach ($group['entries'] as $i => $entry) {
-                $groups[$g]['entries'][$i]['result'] = $results[(int) $entry['swimmer_id'] . '|' . (int) $entry['event_id']] ?? null;
+                $key = (int) $entry['swimmer_id'] . '|' . (int) $entry['event_id'];
+                $groups[$g]['entries'][$i]['result'] = $results[$key] ?? null;
+                $groups[$g]['entries'][$i]['compare'] = $comparisons[$key] ?? null;
             }
         }
 
         return $groups;
+    }
+
+    /**
+     * 結果が届いた泳ぎの、前回の同じ種目との比較（成績タブの ① と同じ LatestComparison の 1 件）。
+     * 選手ごとにその人の記録を 1 回だけ引き、大会ごとに比べる。
+     *
+     * @param list<array<string, mixed>> $groups
+     * @param array<string, array<string, mixed>> $results 'swimmer_id|event_id' => 結果
+     * @return array<string, array<string, mixed>> 'swimmer_id|event_id' => 比較
+     */
+    private function comparisons(array $groups, array $results): array
+    {
+        $wanted = [];
+
+        foreach ($groups as $group) {
+            foreach ($group['entries'] as $entry) {
+                if (isset($results[(int) $entry['swimmer_id'] . '|' . (int) $entry['event_id']])) {
+                    $wanted[(int) $entry['swimmer_id']][(int) $group['meet']['id']] = true;
+                }
+            }
+        }
+
+        $swimmers = new SwimmerRepository($this->context->db);
+        $found = [];
+
+        foreach ($wanted as $swimmerId => $meetIds) {
+            $shapes = Progression::build(array_merge($swimmers->resultsOf($swimmerId), $swimmers->liveResultsOf($swimmerId)));
+
+            foreach (array_keys($meetIds) as $meetId) {
+                foreach (LatestComparison::of($shapes, $meetId)['races'] ?? [] as $race) {
+                    $found[$swimmerId . '|' . (int) $race['swim']['event_id']] = $race;
+                }
+            }
+        }
+
+        return $found;
     }
 
     /** 通知の購読に使う公開鍵。設定が無ければ空（通知の欄を出さない）。 */

@@ -59,6 +59,8 @@ return [
     'home.cd_done' => '游完喇',
     'home.cd_result' => '成績',
     'home.cd_vs_seed' => '比報名時間',
+    'home.cd_vs_prev' => '比上次',
+    'home.cd_waiting_result' => '時間一出，就會喺度顯示同上次嘅比較。',
     'home.cd_done_at' => '%s 左右游咗，辛苦晒！',
     'home.cd_at' => '大約 %s',
     'home.cd_next' => '下一個項目',

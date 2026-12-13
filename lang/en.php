@@ -59,6 +59,8 @@ return [
     'home.cd_done' => 'Finished swimming',
     'home.cd_result' => 'Result',
     'home.cd_vs_seed' => 'vs. seed time:',
+    'home.cd_vs_prev' => 'vs. last time:',
+    'home.cd_waiting_result' => 'The time and the comparison with last time will appear here once results come in.',
     'home.cd_done_at' => 'Swam around %s — great job!',
     'home.cd_at' => 'around %s',
     'home.cd_next' => 'next event',

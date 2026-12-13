@@ -63,6 +63,8 @@ return [
     'home.cd_done' => '泳ぎ終わりました',
     'home.cd_result' => '結果',
     'home.cd_vs_seed' => '持ちタイムより',
+    'home.cd_vs_prev' => '前回より',
+    'home.cd_waiting_result' => 'タイムが届いたら、ここに前回との比較が出ます。',
     'home.cd_done_at' => '%s ごろに泳ぎました。おつかれさま！',
     'home.cd_at' => '%s ごろ',
     'home.cd_next' => '次の種目',
