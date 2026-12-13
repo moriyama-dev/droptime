@@ -175,7 +175,8 @@ final class FavoritesController extends Controller
 
         TransferIssued::rememberCode(TransferCode::pretty($code));
 
-        return $this->toTransfer();
+        // 作ったコードは「コードを作る」のボタンのすぐ下に出る。画面もそこへ合わせる。
+        return $this->toTransfer('issued-code');
     }
 
     /**
@@ -197,7 +198,7 @@ final class FavoritesController extends Controller
         TransferIssued::rememberLink((new ProfileLinkRepository($this->context->db))->issue($profileId));
         $favorites->touch($profileId);
 
-        return $this->toTransfer();
+        return $this->toTransfer('issued-link');
     }
 
     /**
@@ -271,11 +272,11 @@ final class FavoritesController extends Controller
         return $this->toTransfer();
     }
 
-    /** 「設定」の「端末の引き継ぎ」へ戻す。 */
-    private function toTransfer(): Response
+    /** 「設定」の「端末の引き継ぎ」へ戻す。$anchor で、その中の場所（作ったコード・リンク）に画面を合わせる。 */
+    private function toTransfer(string $anchor = self::TRANSFER_ANCHOR): Response
     {
         return Response::redirect(
-            $this->context->config->string('app.base_path', '') . $this->context->router->url('settings') . '#' . self::TRANSFER_ANCHOR
+            $this->context->config->string('app.base_path', '') . $this->context->router->url('settings') . '#' . $anchor
         );
     }
 

@@ -4366,6 +4366,40 @@ body.has-tabbar {
 .settings-icon--feedback { background: #ff6f9c; }
 .settings-icon--device { background: #9b7bff; }
 
+/* 引き継ぎの操作の後に戻ってくる場所。上に重なる目次に隠れないよう、少し下げて止める。 */
+#transfer,
+#issued-link,
+#issued-code {
+    scroll-margin-top: calc(84px + env(safe-area-inset-top));
+}
+
+/* 作った直後の引き継ぎコード。押したボタンのすぐ下に出し、一度光らせて「出た」と分かるようにする。 */
+@keyframes dt-issued {
+    0%   { box-shadow: 0 0 0 0 rgba(0, 200, 170, 0.55); }
+    100% { box-shadow: 0 0 0 14px rgba(0, 200, 170, 0); }
+}
+
+.issued-code {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--dt-accent);
+    border-radius: var(--dt-radius);
+    background: var(--dt-surface-raised);
+    animation: dt-pop 0.4s ease-out both, dt-issued 1.2s ease-out 0.4s 2;
+}
+
+.issued-code__label {
+    margin: 0;
+    color: var(--dt-accent);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.issued-code .code-display { margin: 6px 0; }
+.issued-code .panel__note { margin-bottom: 0; }
+
+.transfer__alt { margin-top: 16px; }
+
 .settings-group {
     scroll-margin-top: calc(72px + env(safe-area-inset-top));
     padding-top: 20px;

@@ -10,7 +10,7 @@ use DropTime\Support\View;
  * 「設定」の「端末の引き継ぎ」。お気に入りを別の端末で使う（送る・受け取る）と、この端末のお気に入りを消す。
  * 以前はお気に入りの画面のいちばん下にあった。操作は FavoritesController が受け、ここ（#transfer）へ戻してくる。
  *
- * 作った直後のコードとリンクは、この上に 1 回だけ出す（TransferIssued）。QR コードの SVG は
+ * 作った直後のリンク（QR コード）は欄の上に、コードは「コードを作る」のボタンのすぐ下に、1 回だけ出す（TransferIssued）。QR コードの SVG は
  * QrCode::svg が作ったもので、利用者の入力を含まない。コピーと共有のボタンは public/assets/app.js が動かす。
  *
  * @var bool $hasFavorites この端末にお気に入りが 1 人以上いるか（いなければ送る側と消す欄は出さない）
@@ -50,14 +50,6 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
     </section>
 <?php endif; ?>
 
-<?php if ($issuedCode !== null) : ?>
-    <section class="panel panel--highlight">
-        <h2 class="panel__title"><?= $t('fav.issued_title') ?></h2>
-        <p class="code-display time"><?= $e($issuedCode) ?></p>
-        <p class="panel__note"><?= $t('fav.issued_note') ?></p>
-    </section>
-<?php endif; ?>
-
 <?php // まだ 1 人もいなければ、別の端末へ送るものが無いので、受け取る側だけを出す。 ?>
 <?php if ($hasFavorites) : ?>
     <section class="panel" aria-labelledby="export-title">
@@ -67,11 +59,22 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
             <?= Csrf::field() ?>
             <button type="submit" class="button"><?= $t('fav.link_button') ?></button>
         </form>
-        <p class="panel__note"><?= $t('fav.code_alt_note') ?></p>
+        <p class="panel__note transfer__alt"><?= $t('fav.code_alt_note') ?></p>
         <form method="post" action="<?= $view->url('favorites.code') ?>">
             <?= Csrf::field() ?>
             <button type="submit" class="button button--quiet"><?= $t('fav.issue_button') ?></button>
         </form>
+        <?php
+        // 作った直後のコードは、押したボタンのすぐ下に出す（画面もここへ合わせる・#issued-code）。
+        // 以前は欄のいちばん上に出していて、押しても何も起きないように見えた。
+        ?>
+        <?php if ($issuedCode !== null) : ?>
+            <div class="issued-code" id="issued-code" role="status">
+                <p class="issued-code__label"><?= $t('fav.issued_title') ?></p>
+                <p class="code-display time"><?= $e($issuedCode) ?></p>
+                <p class="panel__note"><?= $t('fav.issued_note') ?></p>
+            </div>
+        <?php endif; ?>
     </section>
 <?php endif; ?>
 
