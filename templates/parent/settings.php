@@ -8,13 +8,16 @@ use DropTime\Support\Lang;
 use DropTime\Support\View;
 
 /**
- * 「設定」。ログインの合言葉（他の家族に伝える用）・表示の言語・ホーム画面に追加する手順・ご意見を送る・
+ * 「設定」。ログインの合言葉（他の家族に伝える用）・端末の引き継ぎ・表示の言語・ホーム画面に追加する手順・ご意見を送る・
  * ログアウト・管理画面への入口。言語とログアウトは、上部バーを 1 段にするためにここへ移した。
  * コピーの動きは public/assets/app.js（JavaScript が無いとボタンは出ない）。
  * ご意見の欄は JavaScript なしで動く（気持ちの絵文字はラジオボタン）。
  *
  * @var string|null $sharePassphrase ハッシュと合うときだけ文字列。それ以外は null。
- * @var array{type: string, message: string}|null $flash
+ * @var array{type: string, message: string, where: string}|null $flash
+ * @var bool $hasFavorites この端末にお気に入りがいるか（端末の引き継ぎの送る側を出すか）
+ * @var string|null $issuedCode 作った直後の引き継ぎコード（1 回だけ）
+ * @var array{qrSvg: ?string, url: string, qrMinutes: int, urlHours: int}|null $issuedLink 作った直後の引き継ぎリンク（1 回だけ）
  * @var DropTime\Support\View $view
  */
 $e = static fn (mixed $v): string => View::e($v);
@@ -22,13 +25,14 @@ $t = static fn (string $k, mixed ...$a): string => View::e(Lang::t($k, ...$a));
 ?>
 <?php
 /*
- * ページを 4 つのジャンル（ログイン・表示・使い方・ご意見）に分け、上に追従する目次を置く。
+ * ページを 5 つのジャンル（ログイン・端末の引き継ぎ・表示・使い方・ご意見）に分け、上に追従する目次を置く。
  * 目次は今どのジャンルを見ているかを光らせる（スクロールスパイ。public/assets/app.js の [data-spy]）。
  * JavaScript が無くても、目次はふつうのページ内リンクとして動く。
  * アイコンは 24×24 の SVG の path。
  */
 $groups = [
     'account' => ['settings.group_account', 'M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3zm0 9a2 2 0 0 0-1 3.7V19h2v-2.3A2 2 0 0 0 12 13z'],
+    'device' => ['settings.group_device', 'M3 4h12a2 2 0 0 1 2 2v2h-2V6H3v10h8v2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm12 6h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm0 2v8h6v-8h-6zm2 6h2v1h-2v-1z'],
     'display' => ['settings.group_display', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm6.9 6a8 8 0 0 0-3.8-3.4c.6 1 1 2.2 1.3 3.4h2.5zM12 4.1c-.8 1.1-1.5 2.4-1.9 3.9h3.8c-.4-1.5-1.1-2.8-1.9-3.9zM4.3 14h3.1a16 16 0 0 1 0-4H4.3a8 8 0 0 0 0 4zm.8 2a8 8 0 0 0 3.8 3.4c-.6-1-1-2.2-1.3-3.4H5.1zm2.5-8c.3-1.2.7-2.4 1.3-3.4A8 8 0 0 0 5.1 8h2.5zM12 19.9c.8-1.1 1.5-2.4 1.9-3.9h-3.8c.4 1.5 1.1 2.8 1.9 3.9zM14.3 14a14 14 0 0 0 0-4H9.7a14 14 0 0 0 0 4h4.6zm.8 5.4a8 8 0 0 0 3.8-3.4h-2.5c-.3 1.2-.7 2.4-1.3 3.4zm1.5-5.4h3.1a8 8 0 0 0 0-4h-3.1a16 16 0 0 1 0 4z'],
     'howto' => ['settings.group_howto', 'M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2zm0 4v14h10V5H7zm4 15v1h2v-1h-2zm0-11h2v2h2v2h-2v2h-2v-2H9v-2h2V9z'],
     'feedback' => ['settings.group_feedback', 'M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2zm3 5v2h10V8H7zm0 4v2h7v-2H7z'],
@@ -89,6 +93,24 @@ $groupHead = static function (string $id) use ($groups, $t): string {
         <button type="submit" class="button button--quiet"><?= $t('common.logout') ?></button>
     </form>
 </section>
+</section>
+
+<?php
+/*
+ * 端末の引き継ぎ（お気に入りを別の端末で使う・この端末のお気に入りを消す）。以前はお気に入りの画面の下にあった。
+ * 引き継ぎの操作の結果（$flash の where が transfer）は、ご意見の欄ではなくここに出す。
+ */
+$transferFlash = $flash !== null && $flash['where'] === 'transfer' ? $flash : null;
+$flash = $transferFlash === null ? $flash : null;
+?>
+<section class="settings-group" id="group-device" aria-labelledby="group-device-title" data-spy>
+<?= $groupHead('device') ?>
+<?= $view->partial('parent/_transfer', [
+    'hasFavorites' => $hasFavorites,
+    'issuedCode' => $issuedCode,
+    'issuedLink' => $issuedLink,
+    'flash' => $transferFlash,
+]) ?>
 </section>
 
 <section class="settings-group" id="group-display" aria-labelledby="group-display-title" data-spy>

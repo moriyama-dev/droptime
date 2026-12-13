@@ -10,8 +10,6 @@ use DropTime\Support\View;
 /** @var list<array<string, mixed>> $searchResults */
 /** @var bool $searchExact */
 /** @var int $maxFavorites */
-/** @var string|null $issuedCode */
-/** @var array{qrSvg: ?string, url: string, qrMinutes: int, urlHours: int}|null $issuedLink 作った直後の引き継ぎリンク */
 /** @var array{type: string, message: string}|null $flash */
 /** @var bool $firstAdded 1 人目を登録した直後か */
 /** @var bool $hasMeets 大会データが 1 件でもあるか（無ければ検索できないことを伝える） */
@@ -60,38 +58,6 @@ $isWelcome = $favoriteSwimmers === [];
             <a class="button" href="<?= $view->url('home') ?>"><?= $t('fav.first_home') ?></a>
             <a class="button button--quiet" href="<?= $view->url('scores') ?>"><?= $t('fav.first_scores') ?></a>
         </div>
-    </section>
-<?php endif; ?>
-
-<?php if ($issuedLink !== null) : ?>
-    <?php // 作った直後の引き継ぎリンク。QR コードの SVG は QrCode::svg が作ったもので、利用者の入力を含まない。 ?>
-    <section class="panel panel--highlight link-issued" id="issued-link">
-        <h2 class="panel__title"><?= $t('fav.link_title') ?></h2>
-        <?php if ($issuedLink['qrSvg'] !== null) : ?>
-            <h3 class="link-issued__how"><?= $t('fav.link_qr_title') ?></h3>
-            <p class="panel__note"><?= $t('fav.link_qr_note', $issuedLink['qrMinutes']) ?></p>
-            <div class="link-issued__qr"><?= $issuedLink['qrSvg'] ?></div>
-        <?php endif; ?>
-        <h3 class="link-issued__how"><?= $t('fav.link_url_title') ?></h3>
-        <p class="panel__note"><?= $t('fav.link_url_note', $issuedLink['urlHours']) ?></p>
-        <div data-copy>
-            <p class="link-issued__url" data-copy-source><?= $e($issuedLink['url']) ?></p>
-            <p class="link-issued__actions">
-                <button type="button" class="button" data-copy-button
-                    data-text-done="<?= $t('fav.link_copied') ?>" hidden><?= $t('fav.link_copy') ?></button>
-                <button type="button" class="button button--quiet" data-share-button
-                    data-share-url="<?= $e($issuedLink['url']) ?>" hidden><?= $t('fav.link_share') ?></button>
-            </p>
-        </div>
-        <p class="panel__note link-issued__caution"><?= $t('fav.link_caution') ?></p>
-    </section>
-<?php endif; ?>
-
-<?php if ($issuedCode !== null) : ?>
-    <section class="panel panel--highlight">
-        <h2 class="panel__title"><?= $t('fav.issued_title') ?></h2>
-        <p class="code-display time"><?= $e($issuedCode) ?></p>
-        <p class="panel__note"><?= $t('fav.issued_note') ?></p>
     </section>
 <?php endif; ?>
 
@@ -175,49 +141,7 @@ $isWelcome = $favoriteSwimmers === [];
     <?php endif; ?>
 </section>
 
+<?php // 引き継ぎは「設定」へ移した。はじめての人には、そこへの入口だけを出す（ほかの端末から持ってくる人のため）。 ?>
 <?php if ($isWelcome) : ?>
-    <p class="panel__note"><?= $t('fav.welcome_transfer') ?> <a href="#transfer"><?= $t('fav.welcome_transfer_link') ?></a></p>
+    <p class="panel__note"><?= $t('fav.welcome_transfer') ?> <a href="<?= $view->url('settings') ?>#transfer"><?= $t('fav.welcome_transfer_link') ?></a></p>
 <?php endif; ?>
-
-<section class="section" id="transfer">
-    <h2 class="section__title"><?= $t('fav.transfer_title') ?></h2>
-    <?php // まだ 1 人もいなければ、別の端末へ送るものが無いので、受け取る側だけを出す。 ?>
-    <?php if (!$isWelcome) : ?>
-    <div class="panel">
-        <h3 class="panel__title"><?= $t('fav.export_title') ?></h3>
-        <p class="panel__note"><?= $t('fav.export_note') ?></p>
-        <form method="post" action="<?= $view->url('favorites.link') ?>">
-            <?= DropTime\Http\Csrf::field() ?>
-            <button type="submit" class="button"><?= $t('fav.link_button') ?></button>
-        </form>
-        <p class="panel__note"><?= $t('fav.code_alt_note') ?></p>
-        <form method="post" action="<?= $view->url('favorites.code') ?>">
-            <?= DropTime\Http\Csrf::field() ?>
-            <button type="submit" class="button button--quiet"><?= $t('fav.issue_button') ?></button>
-        </form>
-    </div>
-    <?php endif; ?>
-    <div class="panel">
-        <h3 class="panel__title"><?= $t('fav.import_title') ?></h3>
-        <form method="post" action="<?= $view->url('favorites.claim') ?>">
-            <?= DropTime\Http\Csrf::field() ?>
-            <label class="field">
-                <span class="field__label"><?= $t('fav.code_label') ?></span>
-                <input class="field__input field__input--code" type="text" name="code" placeholder="XXXXX-XXXXX"
-                       autocomplete="off" autocapitalize="characters" spellcheck="false">
-            </label>
-            <button type="submit" class="button"><?= $t('fav.claim_button') ?></button>
-        </form>
-        <p class="panel__note"><?= $t('fav.claim_note') ?></p>
-    </div>
-    <?php if ($favoriteSwimmers !== []) : ?>
-        <div class="panel">
-            <h3 class="panel__title"><?= $t('fav.forget_title') ?></h3>
-            <p class="panel__note"><?= $t('fav.forget_note') ?></p>
-            <form method="post" action="<?= $view->url('favorites.forget') ?>">
-                <?= DropTime\Http\Csrf::field() ?>
-                <button type="submit" class="button button--danger"><?= $t('fav.forget_button') ?></button>
-            </form>
-        </div>
-    <?php endif; ?>
-</section>

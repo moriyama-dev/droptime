@@ -4364,6 +4364,7 @@ body.has-tabbar {
 .settings-icon--display { background: #4f8cff; }
 .settings-icon--howto { background: var(--dt-gold); color: #3a2a00; }
 .settings-icon--feedback { background: #ff6f9c; }
+.settings-icon--device { background: #9b7bff; }
 
 .settings-group {
     scroll-margin-top: calc(72px + env(safe-area-inset-top));
