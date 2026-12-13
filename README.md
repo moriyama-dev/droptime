@@ -200,6 +200,7 @@ Chrome for Testing の headless shell と、足りない共有ライブラリ・
 php bin/fetch-latest.php                    # 全大会を確認し、中身が変わった大会を読み直す
 php bin/fetch-latest.php --folder 2026hof   # その大会だけを、状態に関係なく取り直す
 php bin/fetch-latest.php --no-evidence      # 証拠のスクショを撮らない
+php bin/fetch-latest.php --host-live        # 主催クラブの速報だけ（その大会の泳ぐ日だけ動く。cron で 10 分ごと）
 ```
 
 - どの大会をどこまで見たかは `var/fetch/state.json`。毎回の確認は 1 大会あたり 2 回の通信（目次と最後の種目の更新日時）で、

@@ -182,7 +182,7 @@ final class HostMeetPages
      * 状態ファイルから、今読むべき速報の置き場（まだ終わっていない・終わって間もない大会）を返す。
      *
      * @param list<string> $skipHosts 別の仕組みで読んでいるサイト（速報サイトなど）
-     * @return list<array{base: string, folder: string, page: string}>
+     * @return list<array{base: string, folder: string, page: string, meet_id: ?int}> meet_id は取り込んだ大会（まだなら null）
      */
     public static function liveFolders(string $stateFile, string $today, array $skipHosts = []): array
     {
@@ -208,7 +208,12 @@ final class HostMeetPages
                     continue;
                 }
 
-                $found[$m[1] . $m[3]] = ['base' => $m[1], 'folder' => $m[3], 'page' => (string) $page];
+                $found[$m[1] . $m[3]] = [
+                    'base' => $m[1],
+                    'folder' => $m[3],
+                    'page' => (string) $page,
+                    'meet_id' => isset($meet['meet_id']) ? (int) $meet['meet_id'] : null,
+                ];
             }
         }
 

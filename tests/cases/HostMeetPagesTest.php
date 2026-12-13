@@ -98,7 +98,7 @@ return [
         $file = tempnam(sys_get_temp_dir(), 'hostpages');
         file_put_contents($file, json_encode(['meets' => [
             'https://a.example/team/zorc/page/x/winter' => [
-                'status' => 'unchanged', 'meet_start' => '2026-12-11', 'meet_end' => '2026-12-13',
+                'status' => 'unchanged', 'meet_start' => '2026-12-11', 'meet_end' => '2026-12-13', 'meet_id' => 42,
                 'live' => ['https://live.example/26Winter/index.htm', 'https://results.example/26Winter/evtindex.htm'],
             ],
             'https://a.example/team/zorc/page/x/other' => [
@@ -108,7 +108,7 @@ return [
         ]]));
 
         try {
-            $expected = [['base' => 'https://live.example/', 'folder' => '26Winter', 'page' => 'https://a.example/team/zorc/page/x/winter']];
+            $expected = [['base' => 'https://live.example/', 'folder' => '26Winter', 'page' => 'https://a.example/team/zorc/page/x/winter', 'meet_id' => 42]];
             Assert::same($expected, HostMeetPages::liveFolders($file, '2026-12-11', ['results.example']));
             Assert::same($expected, HostMeetPages::liveFolders($file, '2026-12-14', ['results.example']));
             Assert::same([], HostMeetPages::liveFolders($file, '2026-12-15', ['results.example']), '終わって 2 日目からは読まない');

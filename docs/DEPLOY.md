@@ -159,6 +159,10 @@ php bin/live-progress.php --force        # 今すぐ確かめる（結果を画�
 結果に加えて、まだ泳いでいない種目の Psych Sheet もエントリーとして取り込み、目次のセッション（開始時刻・種目の並び）を
 `meet_sessions` と `events.meet_session_id` / `session_position` に書く。取り込んだデータは `sync-prod.sh` が本番へ運ぶ。
 
+主催クラブの速報（ブラウザでしか開けない置き場）は、その大会の泳ぐ日（セッションの日付が今日）だけ、10 分ごとにも読む
+（cron「# droptime-fetch-host-live」`bin/fetch-latest.php --host-live` のあとに `bin/sync-prod.sh`。2026-12-13 Yoshi の指示）。
+泳ぐ日でなければ何もせずに終わる。毎時 5 分の取得と重ならないよう 2・12・22…分に動かす。
+
 ## 8. 障害時
 
 | 症状 | 見る場所 |
