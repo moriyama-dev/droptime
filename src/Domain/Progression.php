@@ -135,6 +135,15 @@ final class Progression
                 'age' => isset($row['age']) && $row['age'] !== null ? (int) $row['age'] : null,
                 'delta_cs' => $previous === null ? null : $time - $previous,
                 'is_pb' => $isPb,
+                // 泳いだ日（大会の何日目か）。セッションが分からなければ大会の初日。
+                'held_on' => (string) (($row['session_date'] ?? null) ?: $row['start_date']),
+                'session_day' => isset($row['session_day']) ? (int) $row['session_day'] : null,
+                'session_time' => isset($row['session_time']) ? (string) $row['session_time'] : null,
+                'event_number' => (string) ($row['event_number'] ?? ''),
+                'sort_order' => (int) ($row['sort_order'] ?? 0),
+                'meet_end' => (string) (($row['end_date'] ?? null) ?: $row['start_date']),
+                // 大会中に速報サイトから読んだ、まだ正式でない結果（live_results）。
+                'is_live' => (int) ($row['is_live'] ?? 0) === 1,
                 // withRanks() が後から入れる。単体では null のまま。
                 'rank' => null,
             ];

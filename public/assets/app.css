@@ -2992,39 +2992,227 @@ body.has-tabbar {
     font-size: 0.9rem;
 }
 
-.cmp-times {
+/* 大会中の印（「大会中 · 6 レース 計測済み」）。点がゆっくり明滅する。 */
+@keyframes dt-blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.25; }
+}
+
+.meet-live {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin: -4px 0 14px;
+    font-size: 0.85rem;
+}
+
+.meet-live__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--dt-accent);
+    animation: dt-blink 1.6s ease-in-out infinite;
+}
+
+.meet-live__label { color: var(--dt-accent); font-weight: 700; }
+.meet-live__count { color: var(--dt-text-muted); }
+
+/* 泳いだ日の見出し（2 日目 · 2026-12-12 · 3 レース）。 */
+.cmp-day {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 2px 12px;
+    gap: 2px 10px;
+    margin: 18px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--dt-border);
+    font-size: 0.95rem;
+    font-weight: 700;
 }
 
-.cmp-times__item {
+.cmp-day__n { color: var(--dt-accent); }
+.cmp-day__date { color: var(--dt-text); }
+.cmp-day__count { margin-left: auto; color: var(--dt-text-muted); font-size: 0.8rem; font-weight: 500; }
+
+.cmp-card .rank-card__head { align-items: flex-start; }
+
+.cmp-card__chips {
     display: inline-flex;
-    align-items: baseline;
+    flex: none;
     gap: 6px;
+}
+
+.fact--live {
+    background: transparent;
+    border: 1px solid var(--dt-accent);
+    color: var(--dt-accent);
+}
+
+.cmp-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    margin: -2px 0 8px;
+    color: var(--dt-text-muted);
+    font-size: 0.78rem;
+}
+
+/* 変化の棒（Chart\GapBarSvg）。真ん中が前回。カードが画面に入ると、真ん中から伸びる。 */
+.cmp-gap {
+    margin: 4px 0 12px;
+}
+
+.cmp-gap__scale {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    margin-bottom: 3px;
+    color: var(--dt-text-muted);
+    font-size: 0.72rem;
+}
+
+.cmp-gap__scale > :last-child { text-align: right; }
+.cmp-gap__mid { text-align: center; }
+
+.gap-bar {
+    display: block;
+    width: 100%;
+    height: 18px;
+}
+
+.gap-bar__track { fill: var(--dt-surface-raised); }
+.gap-bar__axis  { fill: var(--dt-text-muted); }
+
+.gap-bar__fill {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: dt-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+
+.gap-bar--faster .gap-bar__fill { fill: var(--dt-gold); }
+.gap-bar--slower .gap-bar__fill { fill: var(--dt-text-muted); opacity: 0.55; }
+
+/* 前回 / 今回 / 変化 の小さな表。 */
+.cmp-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.cmp-table th {
+    padding: 0 4px 2px 0;
+    color: var(--dt-text-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: left;
+}
+
+.cmp-table td {
+    padding: 0 4px 0 0;
     white-space: nowrap;
 }
 
-.cmp-times__label {
+.cmp-table__prev {
     color: var(--dt-text-muted);
-    font-size: 0.8rem;
+    font-size: 1rem;
 }
 
-.cmp-times__time {
+.cmp-table__now {
     font-size: 1.3rem;
     font-weight: 700;
 }
 
-.cmp-times__item--prev .cmp-times__time {
-    color: var(--dt-text-muted);
-    font-size: 1rem;
+.cmp-table__change { font-size: 1rem; font-weight: 700; }
+.cmp-table__change--faster { color: var(--dt-gold); }
+.cmp-table__change--slower,
+.cmp-table__change--same { color: var(--dt-text-muted); font-weight: 500; }
+
+.cmp-table__pct {
+    display: block;
+    font-size: 0.72rem;
     font-weight: 500;
+    opacity: 0.85;
 }
 
-.cmp-times__arrow {
-    color: var(--dt-text-muted);
+/* この種目のこれまで（Chart\TrendSvg）。前回 → 今回の区間だけを太く描く。 */
+.cmp-trend {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--dt-border);
 }
+
+.cmp-trend__title {
+    margin: 0 0 2px;
+    color: var(--dt-text-muted);
+    font-size: 0.75rem;
+}
+
+.trend {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    overflow: visible;
+}
+
+.trend__line {
+    fill: none;
+    stroke: var(--dt-accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    opacity: 0.7;
+    animation: dt-draw 0.8s cubic-bezier(0.33, 1, 0.68, 1) 0.2s both;
+}
+
+.trend__step {
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    animation: dt-draw 0.6s cubic-bezier(0.33, 1, 0.68, 1) 0.9s both;
+}
+
+.trend--faster .trend__step { stroke: var(--dt-gold); }
+.trend--slower .trend__step,
+.trend--same .trend__step { stroke: var(--dt-text-muted); }
+
+.trend__dot {
+    fill: var(--dt-surface);
+    stroke: var(--dt-accent);
+    stroke-width: 1.6;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dt-pop 0.35s ease-out 0.5s both;
+}
+
+.trend__dot--prev { stroke: var(--dt-text-muted); }
+
+.trend__dot--now {
+    stroke: none;
+    animation-delay: 1.4s;
+}
+
+.trend--faster .trend__dot--now { fill: var(--dt-gold); }
+.trend--slower .trend__dot--now,
+.trend--same .trend__dot--now { fill: var(--dt-text); }
+
+.trend__date {
+    fill: var(--dt-text-muted);
+    font-size: 11px;
+}
+
+.trend__date--now { fill: var(--dt-text); font-weight: 700; }
+
+.trend__time {
+    fill: var(--dt-text);
+    font-family: var(--dt-font-numeric);
+    font-size: 13px;
+    font-weight: 700;
+    animation: dt-rise 0.4s ease-out 1.5s both;
+}
+
+.trend--faster .trend__time { fill: var(--dt-gold); }
 
 .cmp-card__when {
     margin: 6px 0 0;

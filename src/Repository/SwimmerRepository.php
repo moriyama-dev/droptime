@@ -99,10 +99,12 @@ final class SwimmerRepository
         return $this->db->select(
             'SELECT r.id AS result_id, r.final_time_cs, r.place, r.status, r.dq_reason, r.heat, r.lane, r.age,'
             . ' e.id AS event_id, e.event_number, e.round, e.gender, e.distance, e.stroke, e.course, e.is_relay, e.age_group, e.sort_order,'
-            . ' m.id AS meet_id, m.name AS meet_name, m.start_date'
+            . ' m.id AS meet_id, m.name AS meet_name, m.start_date, m.end_date,'
+            . ' ms.day AS session_day, ms.session_date, ms.start_time AS session_time, 0 AS is_live'
             . ' FROM results r'
             . ' JOIN events e ON e.id = r.event_id'
             . ' JOIN meets m ON m.id = e.meet_id'
+            . ' LEFT JOIN meet_sessions ms ON ms.id = e.meet_session_id'
             . ' WHERE r.swimmer_id = :swimmer_id'
             . ' ORDER BY m.start_date DESC, e.sort_order DESC',
             ['swimmer_id' => $swimmerId]
@@ -111,7 +113,7 @@ final class SwimmerRepository
 
     /**
      * 大会当日に本番が速報サイトから直接読んだ結果（live_results）のうち、正式な結果（results）に
-     * まだ無いもの。resultsOf() と同じ形で返す（ホームの「この大会の泳ぎ」で足し合わせる）。
+     * まだ無いもの。resultsOf() と同じ形で返す（成績タブで足し合わせ、大会中に泳ぎ終わった種目をすぐ出す）。
      *
      * @return list<array<string, mixed>>
      */
@@ -120,10 +122,12 @@ final class SwimmerRepository
         return $this->db->select(
             'SELECT NULL AS result_id, lr.final_time_cs, lr.place, lr.status, NULL AS dq_reason, NULL AS heat, NULL AS lane, lr.age,'
             . ' e.id AS event_id, e.event_number, e.round, e.gender, e.distance, e.stroke, e.course, e.is_relay, e.age_group, e.sort_order,'
-            . ' m.id AS meet_id, m.name AS meet_name, m.start_date'
+            . ' m.id AS meet_id, m.name AS meet_name, m.start_date, m.end_date,'
+            . ' ms.day AS session_day, ms.session_date, ms.start_time AS session_time, 1 AS is_live'
             . ' FROM live_results lr'
             . ' JOIN events e ON e.meet_id = lr.meet_id AND e.event_number = lr.event_number AND e.round = lr.round'
             . ' JOIN meets m ON m.id = e.meet_id'
+            . ' LEFT JOIN meet_sessions ms ON ms.id = e.meet_session_id'
             . ' WHERE lr.swimmer_id = :swimmer_id'
             . ' AND NOT EXISTS (SELECT 1 FROM results r WHERE r.event_id = e.id AND r.swimmer_id = lr.swimmer_id)'
             . ' ORDER BY m.start_date DESC, e.sort_order DESC',

@@ -17,15 +17,25 @@ final class LatestComparison
      * 決勝なら、決勝の 1 つ前は予選になる。画面では縮めた秒数を主役にして出す
      *（templates/parent/_cmp-card.php）。
      *
+     * 並びは泳いだ日時の新しい順（大会の何日目か → プログラムの順）。大会中は、
+     * 泳ぎ終わった種目から順に上へ積み上がっていく。画面は日ごとに見出しを立てる。
+     *
+     * 各泳ぎには、前回との変化を絵で見せるための値も付ける。
+     *   gap_cs / gap_pct … 前回より速くなった 1/100 秒と割合（遅くなれば負）。同じコースで比べられるときだけ。
+     *   gap_scale        … 変化の棒の長さ（0〜1）。この大会でいちばん大きく変わった種目を 1 にした割合の平方根。
+     *                      距離の違う種目を並べても比べられるよう、秒数ではなく割合で揃える。
+     *   trend            … この種目のこれまで（いちばん新しい $trendLimit 回。古い順）。小さな折れ線にする。
+     *
      * $meetId を渡すと、その大会の泳ぎだけを比べる（ホームの「この大会の泳ぎ」）。
      *
      * @param list<array<string, mixed>> $shapes
      * 戻り値の pb_count は、この大会で自己ベストを更新した泳ぎの数（初めての種目は数えない）。
      * drop_cs は、前回より速かった泳ぎで縮めた 1/100 秒の合計。
      *
-     * @return array{meet_name: string, meet_id: int, date: string, races: list<array<string, mixed>>, pb_count: int, drop_cs: int}|null
+     * @return array{meet_name: string, meet_id: int, date: string, end_date: string, races: list<array<string, mixed>>,
+     *               days: list<array{date: string, day: ?int, count: int}>, live_count: int, pb_count: int, drop_cs: int}|null
      */
-    public static function of(array $shapes, ?int $meetId = null): ?array
+    public static function of(array $shapes, ?int $meetId = null, int $trendLimit = 6): ?array
     {
         $latestDate = '';
 
@@ -69,24 +79,56 @@ final class LatestComparison
                     ? $isLong && $swim['time_cs'] < $previous['time_cs']
                     : $swim['is_pb']);
 
+                $comparable = $previous !== null && !$crossCourse;
+                $gapCs = $comparable ? (int) $previous['time_cs'] - (int) $swim['time_cs'] : null;
+
                 $races[] = [
                     'label' => $shape['label'],
                     'swim' => $swim,
                     'previous' => $previous,
                     'cross_course' => $crossCourse,
                     'highlight' => $highlight,
+                    'gap_cs' => $gapCs,
+                    'gap_pct' => $gapCs === null ? null : $gapCs / max(1, (int) $previous['time_cs']) * 100,
+                    'gap_scale' => null,
+                    'trend' => $comparable
+                        ? array_slice(array_slice($shape['swims'], 0, $index + 1), -max(2, $trendLimit))
+                        : [],
                 ];
             }
         }
 
-        // 同じコースで縮めた種目を先に（縮めた幅の大きい順）、次にコース違いで
-        // 比べられる種目、最後に比べる相手の無い種目。
-        $order = static fn (array $race): array => match (true) {
-            $race['previous'] === null => [2, 0, $race['label']],
-            $race['cross_course'] => [1, $race['swim']['time_cs'] - $race['previous']['time_cs'], $race['label']],
-            default => [0, (int) $race['swim']['delta_cs'], $race['label']],
-        };
-        usort($races, static fn (array $a, array $b): int => $order($a) <=> $order($b));
+        // 泳いだ日時の新しい順（日 → プログラムの順）。同じ日・同じ順番は種目名で揃える。
+        usort($races, static fn (array $a, array $b): int =>
+            [$b['swim']['held_on'], $b['swim']['sort_order'], $a['label']]
+            <=> [$a['swim']['held_on'], $a['swim']['sort_order'], $b['label']]);
+
+        // 変化の棒の物差し。この大会でいちばん大きく変わった割合を 1 にする。
+        // ただし 1% より小さな変化ばかりの大会で、0.1 秒が棒いっぱいに見えないよう、物差しは 1% を下回らせない。
+        $widest = 1.0;
+
+        foreach ($races as $race) {
+            if ($race['gap_pct'] !== null) {
+                $widest = max($widest, abs($race['gap_pct']));
+            }
+        }
+
+        foreach ($races as $i => $race) {
+            if ($race['gap_pct'] !== null) {
+                // 平方根で縮める。大きく遅くなった種目が物差しになっても、0.1 秒の自己ベストが
+                // 点にしか見えない、ということが起きないように（長さの大小の順は変わらない）。
+                $races[$i]['gap_scale'] = sqrt(min(1.0, abs($race['gap_pct']) / $widest));
+            }
+        }
+
+        // 日ごとの見出し（新しい日が先）。
+        $days = [];
+
+        foreach ($races as $race) {
+            $day = $race['swim']['held_on'];
+            $days[$day] ??= ['date' => $day, 'day' => $race['swim']['session_day'], 'count' => 0];
+            $days[$day]['count']++;
+        }
 
         // ページのいちばん上に出す、この大会のまとめ。数えるのは同じコースで比べられる泳ぎだけ
         //（コース違いは同じ物差しでないので入れない）。
@@ -102,7 +144,15 @@ final class LatestComparison
             $dropCs += max(0, -(int) $race['swim']['delta_cs']);
         }
 
-        return $meet + ['date' => $latestDate, 'races' => $races, 'pb_count' => $pbCount, 'drop_cs' => $dropCs];
+        return $meet + [
+            'date' => $latestDate,
+            'end_date' => max(array_map(static fn (array $race): string => $race['swim']['meet_end'], $races)),
+            'races' => $races,
+            'days' => array_values($days),
+            'live_count' => count(array_filter($races, static fn (array $race): bool => $race['swim']['is_live'])),
+            'pb_count' => $pbCount,
+            'drop_cs' => $dropCs,
+        ];
     }
 
     /**

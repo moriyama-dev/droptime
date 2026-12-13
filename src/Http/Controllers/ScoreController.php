@@ -15,8 +15,10 @@ use DropTime\Http\HttpException;
 use DropTime\Http\ProfileSession;
 use DropTime\Http\Request;
 use DropTime\Http\Response;
+use DropTime\Http\TestClock;
 use DropTime\Repository\FavoriteRepository;
 use DropTime\Repository\SwimmerRepository;
+use DropTime\Support\Clock;
 
 /**
  * 「成績」タブ。1 人の選手について 2 つの問いに答える画面。
@@ -55,7 +57,12 @@ final class ScoreController extends Controller
             throw HttpException::notFound('選手が見つかりません。');
         }
 
-        $results = $swimmers->resultsOf((int) $swimmer['id']);
+        // 大会中は、正式な結果がまだ届いていない泳ぎも、速報サイトから読んだタイム（live_results）で足す。
+        // 泳ぎ終わった種目から順に、① の「直近の大会」へ積み上がる。
+        $results = array_merge(
+            $swimmers->resultsOf((int) $swimmer['id']),
+            $swimmers->liveResultsOf((int) $swimmer['id'])
+        );
 
         // 順位を数えるには同じ種目に出た全員が要る。種目をまとめて 1 回で引く。
         $fields = $swimmers->fieldsOf(array_map(
@@ -70,12 +77,15 @@ final class ScoreController extends Controller
 
         $shapes = Progression::withRanks(Progression::build($results), $fields, $ageRange['younger'], $ageRange['older']);
         $club = $this->clubComparison($swimmers, $swimmer, $clubRange, false);
+        $latest = LatestComparison::of($shapes);
 
         return $this->view('parent/scores', [
             'swimmer' => $swimmer,
             'switcher' => $this->switcher((int) $swimmer['id'], $swimmer),
             'highlights' => self::highlights($shapes),
-            'latest' => LatestComparison::of($shapes),
+            'latest' => $latest,
+            // 直近の大会が、今日（トロント時間）まだ開催中か。開催中なら「大会中」の印を出す。
+            'meetInProgress' => $latest !== null && self::today() >= $latest['date'] && self::today() <= $latest['end_date'],
             'history' => self::history($shapes),
             'ranking' => self::ranking($shapes, $club),
             'clubPeers' => $club === null ? 0 : count($club['peers']) - 1,
@@ -85,6 +95,16 @@ final class ScoreController extends Controller
             // 幅のボタンを押して来たとき（?range=1）は、幅の欄を開いたまま出す。
             'rangeOpen' => $request->queryString('range') === '1',
         ]);
+    }
+
+    /** 今日の日付（トロント時間）。管理者が試しの時刻を設定していれば、その日。 */
+    private static function today(): string
+    {
+        $testNow = TestClock::now();
+
+        return $testNow !== null
+            ? substr($testNow, 0, 10)
+            : Clock::now()->setTimezone(Clock::localZone())->format('Y-m-d');
     }
 
     /**

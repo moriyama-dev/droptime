@@ -10,6 +10,7 @@ use DropTime\Support\View;
 /** @var list<array<string, mixed>> $switcher */
 /** @var array<string, mixed> $highlights */
 /** @var array<string, mixed>|null $latest */
+/** @var bool $meetInProgress 直近の大会が今日まだ開催中か */
 /** @var array{drops: list<array<string, mixed>>, charts: list<array{shape: array<string, mixed>, open: bool, spark: string, svg: string}>, singles: list<array<string, mixed>>} $history */
 /** @var list<array<string, mixed>> $ranking */
 /** @var int $clubPeers */
@@ -106,11 +107,35 @@ $rangeUrl = static function (array $age, array $club) use ($view, $swimmer): str
             </div>
             <p class="scores-meet">
                 <a href="<?= $view->url('meets.show', ['meet' => (int) $latest['meet_id']]) ?>"><?= $e($latest['meet_name']) ?></a>
-                <span class="section-head__meta time"><?= $e($latest['date']) ?></span>
+                <span class="section-head__meta time"><?= $e($latest['date']) ?><?= $latest['end_date'] !== $latest['date'] ? ' – ' . $e(substr($latest['end_date'], 5)) : '' ?></span>
             </p>
+            <?php if ($meetInProgress) : ?>
+                <p class="meet-live">
+                    <span class="meet-live__dot" aria-hidden="true"></span>
+                    <span class="meet-live__label"><?= $t('cmp.in_progress') ?></span>
+                    <span class="meet-live__count"><?= $t('cmp.done_count', count($latest['races'])) ?></span>
+                </p>
+            <?php endif; ?>
 
-            <?php foreach ($latest['races'] as $race) : ?>
-                <?= $view->partial('parent/_cmp-card', ['race' => $race]) ?>
+            <?php
+            /*
+             * 泳いだ日ごとに見出しを立て、新しい日を上にする。大会中は、泳ぎ終わった種目が
+             * 上へ積み上がっていく。1 日だけの大会でも、日付の見出しは出す（いつの泳ぎかがすぐ分かる）。
+             */
+            ?>
+            <?php foreach ($latest['days'] as $day) : ?>
+                <h3 class="cmp-day">
+                    <?php if ($day['day'] !== null && $latest['end_date'] !== $latest['date']) : ?>
+                        <span class="cmp-day__n"><?= $t('cmp.day_n', (int) $day['day']) ?></span>
+                    <?php endif; ?>
+                    <span class="cmp-day__date time"><?= $e($day['date']) ?></span>
+                    <span class="cmp-day__count"><?= $t('cmp.day_count', (int) $day['count']) ?></span>
+                </h3>
+                <?php foreach ($latest['races'] as $race) : ?>
+                    <?php if ($race['swim']['held_on'] === $day['date']) : ?>
+                        <?= $view->partial('parent/_cmp-card', ['race' => $race]) ?>
+                    <?php endif; ?>
+                <?php endforeach; ?>
             <?php endforeach; ?>
         </section>
     <?php endif; ?>
